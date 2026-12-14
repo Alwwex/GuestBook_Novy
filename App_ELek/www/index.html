@@ -477,11 +477,12 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-shrink:0;">
             <h2 style="margin:0; border:none; padding:0;">Diagnostika zařízení</h2>
             <div style="display:flex; gap:10px;">
+                <button class="btn btn-outline" style="padding:11px 20px; font-size:15px;" onclick="provedServisniAkci('debug')">Debug konzole</button>
                 <button class="btn btn-blue" style="padding:11px 20px; font-size:15px;" onclick="spustDiagnostiku()">Zkontrolovat znovu</button>
                 <button class="btn btn-outline" style="padding:11px 20px; font-size:15px;" onclick="switchView('home')">Zavřít</button>
             </div>
         </div>
-        <p style="margin:0 0 14px; color:#6b7482; font-size:14.5px; flex-shrink:0;">Správa dat a pokynů běží ve webové administraci na adrese uvedené v konzoli serveru. Tady se řeší jen tenhle kiosek a tablet.</p>
+        <p style="margin:0 0 14px; color:#6b7482; font-size:14.5px; flex-shrink:0;">Kontrola tohoto kiosku a podpisového tabletu. Logy a celkový stav systému najdete v debug konzoli.</p>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; flex:1; min-height:0;">
             <div class="diag-list" style="align-content:start;">
                 <div class="diag-row" id="diag-api"><span class="diag-dot"></span><div><b>API server</b><small>Spojení a platnost klíče</small></div><em>–</em></div>
@@ -552,8 +553,8 @@
 
 <div id="pinOverlay" class="kiosk-alert-overlay" style="z-index:2500;">
     <div class="kiosk-alert-box" style="max-width:420px;">
-        <h3>Vstup do administrace</h3>
-        <p style="color:#6b7482; margin:6px 0 18px;">Zadejte přístupový kód.</p>
+        <h3>Servisní přístup</h3>
+        <p style="color:#6b7482; margin:6px 0 18px;">Zadejte servisní PIN.</p>
         <div id="pin-dots" style="display:flex; gap:12px; justify-content:center; margin-bottom:22px;"></div>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
             <button class="btn btn-outline pin-key" onclick="pinStisk('1')">1</button>
@@ -1733,20 +1734,51 @@
         });
     }
 
-    let logoTapy = [];
     let pinZadany = '';
-    document.querySelector('.header .logo').addEventListener('click', () => {
-        const now = Date.now();
-        logoTapy = logoTapy.filter(t => now - t < 3000);
-        logoTapy.push(now);
-        if (logoTapy.length >= 5) {
-            logoTapy = [];
-            if (!ENV.ADMIN_PIN) { showKioskAlert('Administrace', 'V souboru .env chybí ADMIN_PIN.'); return; }
-            otevriPin();
-        }
+    let pinAkce = null;
+    const { ipcRenderer: servisIpc } = require('electron');
+    servisIpc.on('servis-zobraz', (e, obrazovka) => {
+        if (obrazovka === 'diagnostika') { zavriPin(); switchView('admin'); }
     });
-    function otevriPin() {
+    servisIpc.on('servis-pin', (e, akce) => {
+        if (!ENV.ADMIN_PIN) { provedServisniAkci(akce); return; }
+        otevriPin(akce);
+    });
+    function provedServisniAkci(akce) {
+        if (akce === 'diagnostika') switchView('admin');
+        else servisIpc.invoke('servis-otevri', akce).catch(() => {});
+    }
+    window.servisStavKiosku = async () => {
+        const karta = [...document.querySelectorAll('.card')].find(c => getComputedStyle(c).display !== 'none');
+        let pritomen = null;
+        try { pritomen = await tabletPritomen(); } catch (e) {}
+        return {
+            obrazovka: karta ? karta.id.replace(/^screen-/, '') : null,
+            jazyk: LANG,
+            api: API_URL,
+            offline: !!serverOffline,
+            frontaOffline: (zaloha && zaloha.fronta) ? zaloha.fronta.length : 0,
+            licenceWacom: !!(WACOM_LICENCE_KEY && WACOM_LICENCE_SECRET),
+            tablet: {
+                pripojen: !!wacom.connected,
+                pritomen,
+                nazev: wacom.productName || null,
+                rozliseni: wacom.connected ? wacom.maxX + '×' + wacom.maxY : null,
+                chyba: wacomInitError ? String(wacomInitError.message || wacomInitError) : null
+            }
+        };
+    };
+    document.addEventListener('keydown', (e) => {
+        if (document.getElementById('pinOverlay').style.display !== 'flex') return;
+        if (/^[0-9]$/.test(e.key)) pinStisk(e.key);
+        else if (e.key === 'Backspace') pinSmaz();
+        else if (e.key === 'Escape') zavriPin();
+        else return;
+        e.preventDefault();
+    });
+    function otevriPin(akce) {
         pinZadany = '';
+        pinAkce = akce || 'diagnostika';
         vykresliPinTecky();
         document.getElementById('pinOverlay').style.display = 'flex';
     }
@@ -1760,7 +1792,7 @@
         pinZadany += c;
         vykresliPinTecky();
         if (pinZadany.length >= (ENV.ADMIN_PIN || '').length) {
-            if (pinZadany === ENV.ADMIN_PIN) { zavriPin(); switchView('admin'); }
+            if (pinZadany === ENV.ADMIN_PIN) { const akce = pinAkce; zavriPin(); provedServisniAkci(akce); }
             else {
                 pinZadany = '';
                 const box = document.querySelector('#pinOverlay .kiosk-alert-box');

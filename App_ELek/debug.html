@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>Debug konzole – GuestBook</title>
+<link rel="stylesheet" href="www/fonts/fonts.css">
+<style>
+:root {
+    --blue:#00205B; --blue-2:#002a75; --red:#EE2737; --cyan:#67D2DF; --ink:#454142;
+    --paper:#F4F6F9; --line:#E3E8EF; --ok:#1f9d55; --warn:#d9a21b; --muted:#6b7482; --soft:#96a0ad;
+    --shadow:0 18px 50px rgba(0,32,91,.10);
+    --log-bg:#071330; --log-bg-2:#0b1a3d; --log-line:#16264d; --log-text:#d5ddec; --log-dim:#7d8bab;
+    --mono:'Cascadia Mono','SF Mono',ui-monospace,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;
+    --radek:22px;
+}
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body {
+    font-family:'Funnel Display','Segoe UI',sans-serif; color:var(--ink); background:var(--paper);
+    display:flex; flex-direction:column; overflow:hidden; font-size:14px;
+    -webkit-font-smoothing:antialiased;
+}
+button { font-family:inherit; }
+.plus { display:inline-block; width:11px; height:11px; position:relative; flex-shrink:0; }
+.plus::before { content:""; position:absolute; left:46%; top:0; width:8%; height:100%; background:linear-gradient(to bottom,var(--red) 0 38%,transparent 38% 62%,var(--red) 62% 100%); }
+.plus::after { content:""; position:absolute; top:46%; left:0; height:8%; width:100%; background:linear-gradient(to right,var(--red) 0 38%,transparent 38% 62%,var(--red) 62% 100%); }
+
+header {
+    height:60px; flex-shrink:0; background:#fff; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:16px; padding:0 20px; z-index:4;
+}
+.znacka { display:flex; align-items:center; gap:9px; font-weight:700; color:var(--blue); font-size:17px; letter-spacing:.3px; }
+.oddelovac { width:1px; height:24px; background:var(--line); }
+.titulek { font-weight:600; font-size:15.5px; color:var(--ink); }
+.titulek small { display:block; font-family:'Funnel Sans','Segoe UI',sans-serif; font-weight:400; font-size:12px; color:var(--soft); margin-top:1px; }
+.rezim {
+    display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:999px;
+    background:#eef2f8; color:#39496b; font-size:12.5px; font-weight:600; white-space:nowrap;
+}
+.rezim i { width:7px; height:7px; border-radius:50%; background:var(--blue); }
+.mezera { flex:1; }
+.aktualizace { font-family:'Funnel Sans','Segoe UI',sans-serif; font-size:12.5px; color:var(--soft); white-space:nowrap; display:flex; align-items:center; gap:8px; }
+.aktualizace .tep { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 0 rgba(31,157,85,.4); }
+.aktualizace.nacita .tep { animation:tep 1s ease infinite; }
+@keyframes tep { 0% { box-shadow:0 0 0 0 rgba(31,157,85,.45); } 100% { box-shadow:0 0 0 7px rgba(31,157,85,0); } }
+
+.tl {
+    font-size:13.5px; font-weight:600; padding:9px 16px; border-radius:9px; border:1.5px solid var(--line);
+    background:#fff; color:var(--ink); cursor:pointer; transition:border-color .15s, color .15s, background .15s, transform .1s, box-shadow .15s;
+    display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
+}
+.tl:hover { border-color:var(--blue); color:var(--blue); }
+.tl:active { transform:translateY(1px); }
+.tl:focus-visible { outline:3px solid var(--cyan); outline-offset:2px; }
+.tl:disabled { opacity:.5; cursor:default; border-color:var(--line); color:var(--soft); }
+.tl.cervene { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 6px 16px rgba(238,39,55,.24); }
+.tl.cervene:hover { background:#d81f2e; border-color:#d81f2e; color:#fff; }
+.tl svg { width:15px; height:15px; flex-shrink:0; }
+
+.telo { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 468px; }
+
+.log { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--log-bg); color:var(--log-text); }
+.lista { padding:12px 14px 10px; border-bottom:1px solid var(--log-line); background:var(--log-bg-2); display:flex; flex-direction:column; gap:10px; }
+.lista-radek { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.hledani { position:relative; flex:1; min-width:220px; max-width:440px; }
+.hledani svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--log-dim); }
+.hledani input {
+    width:100%; height:34px; border-radius:8px; border:1px solid #233666; background:#06102a; color:#fff;
+    padding:0 34px 0 34px; font:14px 'Funnel Sans','Segoe UI',sans-serif; outline:none; transition:border-color .15s, box-shadow .15s;
+}
+.hledani input::placeholder { color:#6f7fa3; }
+.hledani input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(103,210,223,.15); }
+.hledani kbd { position:absolute; right:9px; top:50%; transform:translateY(-50%); font:11px var(--mono); color:#6f7fa3; border:1px solid #233666; border-radius:4px; padding:1px 5px; }
+.skupina { display:inline-flex; gap:4px; padding:3px; background:#06102a; border:1px solid #1a2b57; border-radius:9px; }
+.cip {
+    border:none; background:transparent; color:#8e9bb8; font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:6px;
+    cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:background .12s, color .12s; white-space:nowrap;
+}
+.cip:hover { color:#fff; }
+.cip.zap { background:#16295a; color:#fff; }
+.cip b { font-weight:600; font-size:11.5px; color:#6f7fa3; font-variant-numeric:tabular-nums; }
+.cip.zap b { color:#a9b6d3; }
+.cip i { width:7px; height:7px; border-radius:50%; }
+.cip.vyp i { opacity:.35; }
+.cip:focus-visible { outline:2px solid var(--cyan); }
+.zdroje { display:flex; gap:6px; flex-wrap:wrap; }
+.svisla { width:1px; height:22px; background:#1e3163; }
+.zdroje .cip { border:1px solid #1a2b57; padding:4px 10px; }
+.zdroje .cip.zap { border-color:#2a4180; }
+.zdroje .cip.vyp { color:#56648a; text-decoration:line-through; text-decoration-color:rgba(255,255,255,.2); }
+.ovladani { display:flex; gap:6px; margin-left:auto; }
+.ikona-tl {
+    height:32px; padding:0 11px; border-radius:8px; border:1px solid #1e3163; background:transparent; color:#b8c4dd;
+    font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:7px; cursor:pointer; transition:background .12s, color .12s, border-color .12s;
+}
+.ikona-tl:hover { background:#13244f; color:#fff; }
+.ikona-tl.zap { background:#13244f; border-color:#2e4a8f; color:#fff; }
+.ikona-tl.pozor { border-color:rgba(242,184,36,.55); color:#f5d58a; background:rgba(242,184,36,.08); }
+.ikona-tl svg { width:14px; height:14px; }
+.ikona-tl:focus-visible { outline:2px solid var(--cyan); }
+
+.viewport { flex:1; min-height:0; overflow:auto; position:relative; font:12.5px/var(--radek) var(--mono); }
+.viewport::-webkit-scrollbar { width:12px; height:12px; }
+.viewport::-webkit-scrollbar-thumb { background:#1e3163; border-radius:8px; border:3px solid var(--log-bg); }
+.viewport::-webkit-scrollbar-track { background:transparent; }
+.spacer { position:relative; width:100%; }
+.r {
+    position:absolute; left:0; right:0; height:var(--radek); display:grid;
+    grid-template-columns:98px 54px 108px minmax(0,1fr); gap:10px; padding:0 14px 0 12px; cursor:default; white-space:pre;
+    border-left:3px solid transparent;
+}
+.r:hover { background:rgba(255,255,255,.035); }
+.r.vybrany { background:rgba(103,210,223,.10); border-left-color:var(--cyan); }
+.r .c { color:var(--log-dim); font-variant-numeric:tabular-nums; }
+.r .u { font-weight:700; font-size:11px; letter-spacing:.5px; }
+.r .z { color:#9fb0d4; overflow:hidden; text-overflow:ellipsis; }
+.r .t { overflow:hidden; text-overflow:ellipsis; }
+.r .vic { display:inline-block; margin-left:8px; padding:0 6px; border-radius:4px; background:#1a2b57; color:#a9b6d3; font-size:11px; line-height:16px; vertical-align:1px; }
+.r mark { background:rgba(103,210,223,.28); color:#fff; border-radius:2px; }
+.u-debug .u { color:#6f7fa3; } .u-debug .t { color:#8e9bb8; }
+.u-info .u { color:#8fb0e8; }
+.u-warn { background:rgba(242,184,36,.06); border-left-color:rgba(242,184,36,.7); }
+.u-warn .u { color:#f2b824; } .u-warn .t { color:#f6dc9a; }
+.u-error { background:rgba(238,39,55,.10); border-left-color:var(--red); }
+.u-error .u { color:#ff6b77; } .u-error .t { color:#ffc2c7; }
+.z-server .z { color:var(--cyan); }
+.z-kiosek .z { color:#f3a5ad; }
+.z-system .z, .z-ipc .z { color:#f2c45a; }
+.prazdno {
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px;
+    font-family:'Funnel Display','Segoe UI',sans-serif; color:#6f7fa3; text-align:center; padding:30px;
+}
+.prazdno b { color:#c7d1e6; font-size:16px; font-weight:600; }
+.prazdno .plus { width:22px; height:22px; margin-bottom:6px; }
+.prazdno .ikona-tl { margin-top:6px; }
+
+.detail { display:none; flex-direction:column; height:38%; min-height:150px; border-top:1px solid #23376b; background:#050e24; }
+.detail.otevreny { display:flex; }
+.detail-hlava { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--log-line); font-size:12.5px; color:#a9b6d3; }
+.detail-hlava .stitek { font-weight:700; letter-spacing:.4px; font-size:11px; padding:3px 8px; border-radius:5px; background:#13244f; }
+.detail pre { flex:1; margin:0; padding:12px 16px; overflow:auto; font:12.5px/1.6 var(--mono); color:#e3e9f5; white-space:pre-wrap; word-break:break-word; }
+
+.pata {
+    height:32px; flex-shrink:0; display:flex; align-items:center; gap:18px; padding:0 14px; border-top:1px solid var(--log-line);
+    background:var(--log-bg-2); color:var(--log-dim); font:12px 'Funnel Sans','Segoe UI',sans-serif; white-space:nowrap; overflow:hidden;
+}
+.pata b { color:#c7d1e6; font-weight:600; font-variant-numeric:tabular-nums; }
+.pata .soubor { margin-left:auto; overflow:hidden; text-overflow:ellipsis; font-family:var(--mono); font-size:11.5px; }
+.pata .pauza { color:#f5d58a; display:none; }
+
+aside { overflow-y:auto; border-left:1px solid var(--line); background:var(--paper); padding:16px 16px 28px; display:flex; flex-direction:column; gap:14px; }
+aside::-webkit-scrollbar { width:10px; }
+aside::-webkit-scrollbar-thumb { background:#d3dae5; border-radius:8px; border:3px solid var(--paper); }
+.karta { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 2px rgba(0,32,91,.04); }
+.karta-hlava { display:flex; align-items:center; gap:10px; padding:13px 16px 0; }
+.karta-hlava h2 { margin:0; font-size:13px; font-weight:700; color:var(--blue); letter-spacing:.6px; text-transform:uppercase; }
+.karta-hlava .vpravo { margin-left:auto; display:flex; gap:6px; }
+.karta-telo { padding:10px 16px 14px; }
+
+.dlazdice { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.dl { border:1px solid var(--line); border-radius:11px; padding:11px 13px 12px; background:#fbfcfe; min-height:84px; position:relative; overflow:hidden; }
+.dl::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:#c6ccd6; }
+.dl.ok::before { background:var(--ok); } .dl.chyba::before { background:var(--red); } .dl.pozor::before { background:#f2b824; }
+.dl .popisek { font-size:11.5px; font-weight:600; color:var(--soft); letter-spacing:.5px; text-transform:uppercase; }
+.dl .hodnota { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:16px; font-weight:700; color:var(--ink); }
+.dl .hodnota i { width:9px; height:9px; border-radius:50%; background:#c6ccd6; flex-shrink:0; }
+.dl.ok .hodnota i { background:var(--ok); box-shadow:0 0 0 4px rgba(31,157,85,.14); }
+.dl.chyba .hodnota i { background:var(--red); box-shadow:0 0 0 4px rgba(238,39,55,.12); }
+.dl.pozor .hodnota i { background:#f2b824; box-shadow:0 0 0 4px rgba(242,184,36,.16); }
+.dl .pod { overflow-wrap:anywhere; margin-top:4px; font:12px/1.4 'Funnel Sans','Segoe UI',sans-serif; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.dl.chyba .pod { color:#a11624; }
+
+.akce { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.akce button {
+    text-align:left; border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:10px 12px; cursor:pointer;
+    transition:border-color .15s, box-shadow .15s, transform .1s; display:flex; flex-direction:column; gap:2px; color:var(--ink);
+}
+.akce button:hover { border-color:var(--blue); box-shadow:0 6px 18px rgba(0,32,91,.08); }
+.akce button:active { transform:translateY(1px); }
+.akce button:focus-visible { outline:3px solid var(--cyan); outline-offset:1px; }
+.akce button:disabled { opacity:.55; cursor:progress; }
+.akce button b { font-size:13.5px; font-weight:600; color:var(--blue); }
+.akce button span { font:12px 'Funnel Sans','Segoe UI',sans-serif; color:var(--soft); }
+.akce button.nebezpecne b { color:#b4141f; }
+.akce button.nebezpecne:hover { border-color:var(--red); }
+
+.kv { display:grid; grid-template-columns:128px minmax(0,1fr); column-gap:12px; row-gap:0; font-size:13px; }
+.kv > div { padding:7px 0; border-bottom:1px solid #eef1f6; min-width:0; }
+.kv > div:nth-last-child(-n+2) { border-bottom:none; }
+.kv .k { color:var(--muted); font-weight:500; }
+.kv .v { font-family:'Funnel Sans','Segoe UI',sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+.kv .v.m { font:12px/1.55 var(--mono); }
+.kv .v .ok { color:#0e6b39; font-weight:600; } .kv .v .chyba { color:#a11624; font-weight:600; } .kv .v .pozor { color:#8a5a00; font-weight:600; }
+.kv .v small { display:block; color:var(--soft); font-size:12px; margin-top:2px; }
+.oddil { font-size:11.5px; font-weight:700; color:var(--soft); letter-spacing:.6px; text-transform:uppercase; margin:12px 0 2px; }
+.oddil:first-child { margin-top:0; }
+.hlaska { margin-top:10px; padding:10px 12px; border-radius:9px; font:12.5px/1.5 'Funnel Sans','Segoe UI',sans-serif; display:none; }
+.hlaska.ok { display:block; background:#e7f7ef; color:#0e6b39; }
+.hlaska.chyba { display:block; background:#fdeaec; color:#a11624; }
+.hlaska.info { display:block; background:#eef2f8; color:#39496b; }
+.hlaska code { font:11.5px var(--mono); opacity:.85; display:block; margin-top:4px; overflow-wrap:anywhere; }
+
+.seznam { display:flex; flex-direction:column; }
+.polozka { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eef1f6; min-width:0; }
+.polozka:last-child { border-bottom:none; }
+.polozka .tx { flex:1; min-width:0; }
+.polozka .tx b { display:block; font-size:13px; font-weight:600; color:var(--ink); }
+.polozka .tx small { display:block; font:11.5px/1.5 var(--mono); color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.polozka .tx small.chybi { color:#c0838a; }
+.mini { font-size:12px; font-weight:600; padding:5px 10px; border-radius:7px; border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap; }
+.mini:hover { border-color:var(--blue); color:var(--blue); }
+.mini.zap { border-color:var(--blue); background:var(--blue); color:#fff; }
+.mini:disabled { opacity:.5; cursor:default; }
+.stav-tecka { width:8px; height:8px; border-radius:50%; background:#c6ccd6; flex-shrink:0; }
+.stav-tecka.ok { background:var(--ok); } .stav-tecka.chyba { background:var(--red); }
+
+.zalozky { display:inline-flex; gap:3px; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:3px; }
+.zalozky button { border:none; background:transparent; font-size:12px; font-weight:600; color:var(--muted); padding:4px 10px; border-radius:6px; cursor:pointer; font-family:var(--mono); }
+.zalozky button.zap { background:#fff; color:var(--blue); box-shadow:0 1px 3px rgba(0,32,91,.12); }
+.konfig { width:100%; border-collapse:collapse; font:12px/1.5 var(--mono); }
+.konfig td { padding:6px 0; border-bottom:1px solid #eef1f6; vertical-align:top; }
+.konfig tr:last-child td { border-bottom:none; }
+.konfig td:first-child { color:var(--blue); width:46%; padding-right:10px; overflow-wrap:anywhere; }
+.konfig td:last-child { color:var(--ink); overflow-wrap:anywhere; }
+.konfig td.tajne { color:var(--soft); letter-spacing:.5px; }
+.prazdne { font:12.5px 'Funnel Sans','Segoe UI',sans-serif; color:var(--soft); padding:6px 0; }
+
+.prikazy { display:grid; grid-template-columns:auto 1fr; column-gap:12px; row-gap:6px; font-size:12.5px; }
+.prikazy code { font:12px var(--mono); color:var(--blue); background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:2px 7px; white-space:nowrap; align-self:start; }
+.prikazy span { font-family:'Funnel Sans','Segoe UI',sans-serif; color:var(--muted); line-height:1.45; }
+
+.kostra { height:12px; border-radius:6px; background:linear-gradient(90deg,#eef1f6 0,#f7f9fc 40%,#eef1f6 80%); background-size:300% 100%; animation:kostra 1.3s ease infinite; }
+@keyframes kostra { from { background-position:100% 0; } to { background-position:0 0; } }
+
+.toasty { position:fixed; right:490px; bottom:44px; display:flex; flex-direction:column; gap:8px; z-index:20; pointer-events:none; }
+.toast {
+    pointer-events:auto; min-width:280px; max-width:440px; background:#fff; color:var(--ink); border-radius:12px; padding:12px 16px 12px 18px;
+    box-shadow:var(--shadow), 0 2px 6px rgba(0,32,91,.12); border-left:4px solid var(--blue); font-size:13.5px; animation:toastIn .22s ease;
+}
+.toast.ok { border-left-color:var(--ok); } .toast.chyba { border-left-color:var(--red); }
+.toast b { display:block; font-weight:600; margin-bottom:2px; color:var(--blue); }
+.toast.chyba b { color:#a11624; }
+.toast span { font:12.5px/1.45 'Funnel Sans','Segoe UI',sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+@keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+.potvrzeni { position:fixed; inset:0; background:rgba(0,20,60,.42); display:none; align-items:center; justify-content:center; z-index:30; }
+.potvrzeni.otevrene { display:flex; }
+.potvrzeni-box { background:#fff; border-radius:14px; box-shadow:var(--shadow); padding:26px 28px 22px; width:420px; border-top:4px solid var(--red); }
+.potvrzeni-box h3 { margin:0 0 8px; color:var(--blue); font-size:19px; }
+.potvrzeni-box p { margin:0 0 20px; font:14px/1.5 'Funnel Sans','Segoe UI',sans-serif; color:var(--muted); }
+.potvrzeni-box .tlacitka { display:flex; justify-content:flex-end; gap:10px; }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="znacka">GuestBook<span class="plus"></span></div>
+    <div class="oddelovac"></div>
+    <div class="titulek">Debug konzole<small id="hlavicka-pocitac">Načítám stav…</small></div>
+    <span class="rezim" id="hlavicka-rezim" style="display:none;"><i></i><span></span></span>
+    <div class="mezera"></div>
+    <div class="aktualizace" id="aktualizace"><span class="tep"></span><span id="aktualizace-text">Načítám…</span></div>
+    <button class="tl" id="tl-obnovit" title="Obnovit stav (F5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Obnovit
+    </button>
+    <button class="tl cervene" id="tl-export" title="Logy, stav systému a konfigurace bez tajných hodnot v jednom ZIP souboru">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Export pro podporu
+    </button>
+</header>
+
+<div class="telo">
+    <section class="log">
+        <div class="lista">
+            <div class="lista-radek">
+                <div class="hledani">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="hledat" type="text" placeholder="Hledat v logu" autocomplete="off" spellcheck="false">
+                    <kbd>Ctrl F</kbd>
+                </div>
+                <div class="ovladani">
+                    <button class="ikona-tl" id="tl-pauza" title="Pozastavit příjem nových řádků (mezerník)">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span>Pozastavit</span>
+                    </button>
+                    <button class="ikona-tl zap" id="tl-konec" title="Automaticky sledovat nejnovější řádky (End)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="m6 11 6 6 6-6"/><path d="M5 21h14"/></svg>Sledovat konec
+                    </button>
+                    <button class="ikona-tl" id="tl-kopirovat" title="Zkopírovat zobrazené řádky">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Kopírovat
+                    </button>
+                    <button class="ikona-tl" id="tl-vycistit" title="Vyčistit konzoli (soubory logu zůstávají)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Vyčistit
+                    </button>
+                </div>
+            </div>
+            <div class="lista-radek">
+                <div class="skupina" id="urovne"></div>
+                <span class="svisla"></span>
+                <div class="zdroje" id="zdroje"></div>
+            </div>
+        </div>
+        <div class="viewport" id="viewport">
+            <div class="spacer" id="spacer"><div id="vrstva"></div></div>
+            <div class="prazdno" id="prazdno"></div>
+        </div>
+        <div class="detail" id="detail">
+            <div class="detail-hlava">
+                <span class="stitek" id="detail-uroven"></span>
+                <span id="detail-meta"></span>
+                <span class="mezera"></span>
+                <button class="ikona-tl" id="detail-kopirovat">Kopírovat</button>
+                <button class="ikona-tl" id="detail-zavrit" title="Zavřít (Esc)">Zavřít</button>
+            </div>
+            <pre id="detail-text"></pre>
+        </div>
+        <div class="pata">
+            <span>Zobrazeno <b id="pata-zobrazeno">0</b> z <b id="pata-celkem">0</b></span>
+            <span class="pauza" id="pata-pauza"></span>
+            <span class="soubor" id="pata-soubor" title=""></span>
+        </div>
+    </section>
+
+    <aside id="panel">
+        <div class="karta">
+            <div class="karta-hlava"><h2>Přehled</h2></div>
+            <div class="karta-telo">
+                <div class="dlazdice">
+                    <div class="dl" id="dl-server"><div class="popisek">API server</div><div class="hodnota"><i></i><span class="kostra" style="width:70%"></span></div><div class="pod"></div></div>
+                    <div class="dl" id="dl-db"><div class="popisek">Databáze</div><div class="hodnota"><i></i><span class="kostra" style="width:70%"></span></div><div class="pod"></div></div>
+                    <div class="dl" id="dl-tablet"><div class="popisek">Podpisový tablet</div><div class="hodnota"><i></i><span class="kostra" style="width:70%"></span></div><div class="pod"></div></div>
+                    <div class="dl" id="dl-sprava"><div class="popisek">Webová správa</div><div class="hodnota"><i></i><span class="kostra" style="width:70%"></span></div><div class="pod"></div></div>
+                </div>
+                <div class="hlaska" id="hlaska-stav"></div>
+            </div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Akce</h2></div>
+            <div class="karta-telo">
+                <div class="akce">
+                    <button data-akce="restart-serveru"><b>Restart serveru</b><span>API server a webová správa</span></button>
+                    <button data-akce="obnov-kiosek"><b>Znovu načíst kiosek</b><span>Obnoví obrazovku kiosku</span></button>
+                    <button data-otevri="diagnostika"><b>Diagnostika kiosku</b><span>Test tabletu a pera</span></button>
+                    <button data-akce="test-db"><b>Otestovat databázi</b><span>Přímé spojení z tohoto PC</span></button>
+                    <button data-otevri="nastaveni"><b>Nastavení</b><span>Místní nastavení kiosku</span></button>
+                    <button data-otevri="sprava"><b>Webová správa</b><span>Data, docházka, pokyny</span></button>
+                    <button data-otevri="pruvodce"><b>Průvodce</b><span>Instalace a role zařízení</span></button>
+                    <button data-akce="restart-aplikace" class="nebezpecne"><b>Restart aplikace</b><span>Ukončí a znovu spustí vše</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Server a databáze</h2></div>
+            <div class="karta-telo">
+                <div class="kv" id="kv-server"></div>
+                <div class="oddil" style="margin-top:14px;">Databáze</div>
+                <div class="kv" id="kv-db"></div>
+                <div class="hlaska" id="hlaska-db"></div>
+            </div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Kiosek a tablet</h2></div>
+            <div class="karta-telo"><div class="kv" id="kv-kiosek"></div></div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Aplikace</h2></div>
+            <div class="karta-telo"><div class="kv" id="kv-aplikace"></div></div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Síť</h2></div>
+            <div class="karta-telo"><div class="kv" id="kv-sit"></div></div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Okna</h2></div>
+            <div class="karta-telo"><div class="seznam" id="seznam-oken"></div></div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Cesty</h2></div>
+            <div class="karta-telo"><div class="seznam" id="seznam-cest"></div></div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava">
+                <h2>Konfigurace</h2>
+                <div class="vpravo zalozky" id="konfig-zalozky">
+                    <button class="zap" data-konfig="aplikace">app.env</button>
+                    <button data-konfig="server">server.env</button>
+                </div>
+            </div>
+            <div class="karta-telo">
+                <table class="konfig" id="konfig-tabulka"></table>
+                <div class="prazdne" style="margin-top:6px;">Hesla, klíče, PIN a tajné adresy jsou skryté. Zobrazuje se jen jejich délka.</div>
+            </div>
+        </div>
+
+        <div class="karta">
+            <div class="karta-hlava"><h2>Příkazy a zkratky</h2></div>
+            <div class="karta-telo">
+                <div class="prikazy" id="prikazy"></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div class="toasty" id="toasty"></div>
+
+<div class="potvrzeni" id="potvrzeni">
+    <div class="potvrzeni-box">
+        <h3 id="potvrzeni-titulek">Restartovat aplikaci?</h3>
+        <p id="potvrzeni-text">Kiosek, server i všechna okna se ukončí a znovu spustí. Rozepsaná registrace na kiosku se ztratí.</p>
+        <div class="tlacitka">
+            <button class="tl" id="potvrzeni-ne">Zrušit</button>
+            <button class="tl cervene" id="potvrzeni-ano">Restartovat</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+const nodePath = require('path');
+
+const MAX_RADKU = 50000;
+const RADEK = 22;
+const UROVNE = [
+    { id: 'debug', nazev: 'Debug', barva: '#6f7fa3' },
+    { id: 'info', nazev: 'Info', barva: '#8fb0e8' },
+    { id: 'warn', nazev: 'Varování', barva: '#f2b824' },
+    { id: 'error', nazev: 'Chyby', barva: '#ff6b77' }
+];
+const ZDROJE = {
+    main: 'Hlavní proces', server: 'API server', kiosek: 'Kiosek', nastaveni: 'Nastavení', pruvodce: 'Průvodce',
+    sprava: 'Správa', ipc: 'IPC', system: 'Systém', debug: 'Konzole', aplikace: 'Okno'
+};
+const STITKY = { debug: 'DEBUG', info: 'INFO', warn: 'WARN', error: 'ERROR' };
+
+let vse = [];
+let zobrazene = [];
+let cekajici = [];
+let pozastaveno = false;
+let sledovat = true;
+let hledat = '';
+let hledatMale = '';
+const urovneZap = new Set(['info', 'warn', 'error']);
+const zdrojeVyp = new Set();
+const pocty = { uroven: {}, zdroj: {} };
+let vybranyId = null;
+let posledniStav = null;
+let konfigZalozka = 'aplikace';
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cislo = (n) => Number(n || 0).toLocaleString('cs-CZ');
+
+function cas(ms) {
+    const d = new Date(ms);
+    const p = (n, l = 2) => String(n).padStart(l, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+}
+function radekTextu(z) { return `${cas(z.cas)} ${STITKY[z.uroven].padEnd(5)} [${z.zdroj}] ${z.text}`; }
+function prochaziFiltrem(z) {
+    if (!urovneZap.has(z.uroven) || zdrojeVyp.has(z.zdroj)) return false;
+    if (hledatMale && !z.text.toLowerCase().includes(hledatMale) && !(ZDROJE[z.zdroj] || '').toLowerCase().includes(hledatMale)) return false;
+    return true;
+}
+function prepocitejPocty() {
+    pocty.uroven = {}; pocty.zdroj = {};
+    for (const z of vse) {
+        pocty.uroven[z.uroven] = (pocty.uroven[z.uroven] || 0) + 1;
+        pocty.zdroj[z.zdroj] = (pocty.zdroj[z.zdroj] || 0) + 1;
+    }
+}
+function prefiltruj() {
+    zobrazene = vse.filter(prochaziFiltrem);
+    vykresliFiltry();
+    vykresli(true);
+}
+
+let posledniId = 0;
+function pridej(prichozi) {
+    const davka = prichozi.filter(z => z.id > posledniId);
+    if (!davka.length) return;
+    posledniId = davka[davka.length - 1].id;
+    if (pozastaveno) {
+        cekajici.push(...davka);
+        if (cekajici.length > MAX_RADKU) cekajici = cekajici.slice(-MAX_RADKU);
+        vykresliPatu();
+        return;
+    }
+    for (const z of davka) {
+        vse.push(z);
+        pocty.uroven[z.uroven] = (pocty.uroven[z.uroven] || 0) + 1;
+        pocty.zdroj[z.zdroj] = (pocty.zdroj[z.zdroj] || 0) + 1;
+        if (prochaziFiltrem(z)) zobrazene.push(z);
+    }
+    if (vse.length > MAX_RADKU + 5000) {
+        vse = vse.slice(-MAX_RADKU);
+        prepocitejPocty();
+        zobrazene = vse.filter(prochaziFiltrem);
+    }
+    naplanujFiltry();
+    vykresli(false);
+}
+
+let filtryNaplanovany = false;
+function naplanujFiltry() {
+    if (filtryNaplanovany) return;
+    filtryNaplanovany = true;
+    setTimeout(() => { filtryNaplanovany = false; vykresliFiltry(); }, 250);
+}
+
+function vykresliFiltry() {
+    $('urovne').innerHTML = UROVNE.map(u =>
+        `<button class="cip ${urovneZap.has(u.id) ? 'zap' : 'vyp'}" data-uroven="${u.id}" title="Zobrazit / skrýt úroveň ${esc(u.nazev)}"><i style="background:${u.barva}"></i>${esc(u.nazev)}<b>${cislo(pocty.uroven[u.id])}</b></button>`).join('');
+    const poradi = Object.keys(ZDROJE).filter(k => pocty.zdroj[k] || ['main', 'server', 'kiosek'].includes(k) || zdrojeVyp.has(k));
+    for (const k of Object.keys(pocty.zdroj)) if (!poradi.includes(k)) poradi.push(k);
+    $('zdroje').innerHTML = poradi.map(k =>
+        `<button class="cip ${zdrojeVyp.has(k) ? 'vyp' : 'zap'}" data-zdroj="${esc(k)}" title="Klepnutím skryjete, dvojklikem zobrazíte jen tento zdroj">${esc(ZDROJE[k] || k)}<b>${cislo(pocty.zdroj[k])}</b></button>`).join('');
+    vykresliPatu();
+}
+
+function zvyrazni(text) {
+    if (!hledat) return esc(text);
+    const male = text.toLowerCase();
+    let out = '', i = 0, j;
+    while ((j = male.indexOf(hledatMale, i)) !== -1) {
+        out += esc(text.slice(i, j)) + '<mark>' + esc(text.slice(j, j + hledat.length)) + '</mark>';
+        i = j + hledat.length;
+    }
+    return out + esc(text.slice(i));
+}
+
+let ramecNaplanovany = false;
+function vykresli(vynutit) {
+    if (ramecNaplanovany && !vynutit) return;
+    ramecNaplanovany = true;
+    requestAnimationFrame(() => {
+        ramecNaplanovany = false;
+        const vp = $('viewport');
+        $('spacer').style.height = (zobrazene.length * RADEK) + 'px';
+        if (sledovat) vp.scrollTop = vp.scrollHeight;
+        const od = Math.max(0, Math.floor(vp.scrollTop / RADEK) - 20);
+        const doRadku = Math.min(zobrazene.length, Math.ceil((vp.scrollTop + vp.clientHeight) / RADEK) + 20);
+        let html = '';
+        for (let i = od; i < doRadku; i++) {
+            const z = zobrazene[i];
+            const radky = z.text.indexOf('\n') === -1 ? null : z.text.split('\n');
+            const prvni = radky ? radky[0] : z.text;
+            html += `<div class="r u-${z.uroven} z-${esc(z.zdroj)}${z.id === vybranyId ? ' vybrany' : ''}" data-i="${i}" style="top:${i * RADEK}px">`
+                + `<span class="c">${cas(z.cas)}</span><span class="u">${STITKY[z.uroven]}</span>`
+                + `<span class="z">${esc(ZDROJE[z.zdroj] || z.zdroj)}</span>`
+                + `<span class="t">${zvyrazni(prvni)}${radky ? `<span class="vic">+${radky.length - 1}</span>` : ''}</span></div>`;
+        }
+        $('vrstva').innerHTML = html;
+        const prazdno = $('prazdno');
+        if (!zobrazene.length) {
+            prazdno.style.display = 'flex';
+            prazdno.innerHTML = vse.length
+                ? '<span class="plus"></span><b>Filtru neodpovídá žádný záznam</b><span>Zkuste jiný výraz nebo zapněte další úrovně a zdroje.</span><button class="ikona-tl" id="zrusit-filtry">Zrušit filtry</button>'
+                : '<span class="plus"></span><b>Zatím žádné záznamy</b><span>Nové řádky se tu objeví hned, jak je aplikace zapíše.</span>';
+        } else prazdno.style.display = 'none';
+        vykresliPatu();
+    });
+}
+
+function vykresliPatu() {
+    $('pata-zobrazeno').textContent = cislo(zobrazene.length);
+    $('pata-celkem').textContent = cislo(vse.length);
+    const p = $('pata-pauza');
+    p.style.display = pozastaveno ? 'inline' : 'none';
+    p.textContent = 'Pozastaveno · čeká ' + cislo(cekajici.length) + ' nových';
+    const tl = $('tl-pauza');
+    tl.classList.toggle('pozor', pozastaveno);
+    tl.querySelector('span').textContent = pozastaveno ? 'Pokračovat' + (cekajici.length ? ' (' + cislo(cekajici.length) + ')' : '') : 'Pozastavit';
+    tl.querySelector('svg').innerHTML = pozastaveno ? '<path d="M7 5v14l12-7z"/>' : '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+}
+
+function nastavSledovani(zap) {
+    sledovat = zap;
+    $('tl-konec').classList.toggle('zap', zap);
+    if (zap) vykresli(true);
+}
+
+function vyberZaznam(index) {
+    const z = zobrazene[index];
+    if (!z) return;
+    vybranyId = z.id;
+    $('detail').classList.add('otevreny');
+    $('detail-uroven').textContent = STITKY[z.uroven];
+    $('detail-uroven').style.color = UROVNE.find(u => u.id === z.uroven).barva;
+    $('detail-meta').textContent = new Date(z.cas).toLocaleString('cs-CZ') + '.' + String(z.cas % 1000).padStart(3, '0') + '  ·  ' + (ZDROJE[z.zdroj] || z.zdroj);
+    $('detail-text').textContent = z.text;
+    vykresli(true);
+    const vp = $('viewport');
+    requestAnimationFrame(() => {
+        const top = index * RADEK;
+        if (top < vp.scrollTop) vp.scrollTop = top;
+        else if (top + RADEK > vp.scrollTop + vp.clientHeight) vp.scrollTop = top + RADEK - vp.clientHeight;
+    });
+}
+function zavriDetail() { vybranyId = null; $('detail').classList.remove('otevreny'); vykresli(true); }
+
+function toast(titulek, text, druh) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (druh || '');
+    el.innerHTML = `<b>${esc(titulek)}</b>${text ? `<span>${esc(text)}</span>` : ''}`;
+    $('toasty').appendChild(el);
+    setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, druh === 'chyba' ? 7000 : 4200);
+}
+
+async function akce(nazev, parametr) {
+    try { return await ipcRenderer.invoke('ladeni-akce', nazev, parametr); }
+    catch (e) { return { ok: false, zprava: String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '') }; }
+}
+
+function kopiruj(text, popis) {
+    akce('kopiruj', text).then(r => { if (r && r.ok) toast('Zkopírováno', popis); });
+}
+
+function trvani(ms) {
+    const s = Math.floor(ms / 1000);
+    if (s < 60) return s + ' s';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ' + (m % 60) + ' min';
+    return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+}
+
+function dlazdice(id, druh, hodnota, pod) {
+    const el = $(id);
+    el.className = 'dl ' + (druh || '');
+    el.querySelector('.hodnota').innerHTML = '<i></i><span>' + esc(hodnota) + '</span>';
+    el.querySelector('.pod').textContent = pod || '';
+    el.querySelector('.pod').title = pod || '';
+}
+
+function kv(id, radky) {
+    $(id).innerHTML = radky.filter(Boolean).map(([k, v, mono]) =>
+        `<div class="k">${esc(k)}</div><div class="v${mono ? ' m' : ''}">${v}</div>`).join('');
+}
+const st = (druh, text) => `<span class="${druh}">${esc(text)}</span>`;
+
+function vykresliStav(s) {
+    posledniStav = s;
+    const a = s.aplikace;
+    $('hlavicka-pocitac').textContent = a.hostitel + ' · GuestBook ' + a.verze;
+    const rez = $('hlavicka-rezim');
+    rez.style.display = 'inline-flex';
+    rez.querySelector('span').textContent = s.rezim.popis;
+    rez.title = s.rezim.detail;
+
+    const srv = s.server;
+    if (srv.zdravi.ok) dlazdice('dl-server', 'ok', 'Běží', (srv.lokalni ? 'Port ' + srv.port : srv.host + ':' + srv.port) + ' · odezva ' + Math.round(srv.zdravi.ms) + ' ms');
+    else if (srv.lokalni && !srv.spoustiSe && !srv.proces.bezi) dlazdice('dl-server', 'pozor', 'Nespuštěn', 'Tento počítač server nespouští (viz nastavení).');
+    else if (srv.proces.bezi) dlazdice('dl-server', 'chyba', 'Neodpovídá', srv.zdravi.chyba || 'Server neodpovídá.');
+    else dlazdice('dl-server', 'chyba', 'Neběží', srv.posledniChyba || srv.zdravi.chyba || 'Server neodpovídá.');
+
+    const db = s.databaze;
+    if (db.ok === true) dlazdice('dl-db', 'ok', 'Připojena', db.nazevTypu + (db.statistiky ? ' · ' + cislo(db.statistiky.cleni) + ' osob' : ''));
+    else if (db.ok === false) dlazdice('dl-db', 'chyba', 'Nedostupná', db.chyba || 'Server se k databázi nepřipojil.');
+    else dlazdice('dl-db', '', 'Nezjištěno', db.chyba || 'Stav nejde ověřit.');
+
+    const k = s.kiosek;
+    if (!k.bezi) dlazdice('dl-tablet', '', 'Kiosek zavřený', 'Stav tabletu hlásí okno kiosku.');
+    else if (k.spadl) dlazdice('dl-tablet', 'chyba', 'Kiosek spadl', 'Znovu načtěte kiosek.');
+    else if (!k.tablet) dlazdice('dl-tablet', 'pozor', 'Neznámý', k.chyba || 'Kiosek neodpověděl.');
+    else if (k.tablet.pripojen) dlazdice('dl-tablet', 'ok', 'Připojen', k.tablet.nazev + (k.tablet.rozliseni ? ' · ' + k.tablet.rozliseni : ''));
+    else if (k.tablet.pritomen) dlazdice('dl-tablet', 'pozor', 'Nalezen', 'Tablet je v USB, ale kiosek ho nemá otevřený.');
+    else dlazdice('dl-tablet', 'chyba', 'Nepřipojen', k.tablet.chyba || 'Žádný tablet Wacom v USB.');
+
+    const sp = s.sprava;
+    if (!sp.povolena) dlazdice('dl-sprava', '', 'Vypnutá', 'ADMIN_ENABLED=0 v server.env');
+    else if (sp.adresa && sp.dostupna) dlazdice('dl-sprava', 'ok', 'Dostupná', sp.adresa);
+    else if (sp.adresa) dlazdice('dl-sprava', 'chyba', 'Neodpovídá', sp.adresa);
+    else dlazdice('dl-sprava', 'chyba', 'Nedostupná', sp.chyba || 'Adresu nejde zjistit.');
+
+    kv('kv-server', [
+        ['Umístění', esc(srv.lokalni ? 'Tento počítač' : 'Vzdálený server')],
+        ['Adresa', esc(srv.host + ':' + srv.port), true],
+        srv.lokalni && ['Proces', srv.proces.bezi ? st('ok', 'běží') + ' <small>PID ' + srv.proces.pid + '</small>' : st(srv.spoustiSe ? 'chyba' : 'pozor', srv.spoustiSe ? 'neběží' : 'nespouští se')],
+        ['Odezva', srv.zdravi.ok ? st('ok', Math.round(srv.zdravi.ms) + ' ms') : st('chyba', srv.zdravi.chyba || 'bez odpovědi')],
+        srv.klicOk != null && ['API klíč', srv.klicOk ? st('ok', 'platný') : st('chyba', 'odmítnut')],
+        srv.fssSifrovani != null && ['Šifrování FSS', srv.fssSifrovani ? st('ok', 'zapnuto') : st('pozor', 'chybí klíč')],
+        srv.posledniChyba && ['Poslední chyba', st('chyba', srv.posledniChyba)],
+        ['Správa', sp.adresa ? esc(sp.adresa) : st('chyba', sp.chyba || '–'), !!sp.adresa]
+    ]);
+    kv('kv-db', [
+        ['Typ', esc(db.nazevTypu) + (db.vestavena ? ' <small>vestavěná · ' + (db.vestavenaBezi ? 'běží' : 'neběží') + '</small>' : '')],
+        ['Server', esc(db.cil || '–'), true],
+        db.nazev && ['Databáze', esc(db.nazev), true],
+        db.uzivatel && ['Uživatel', esc(db.uzivatel), true],
+        ['Stav', db.ok === true ? st('ok', 'připojena') : db.ok === false ? st('chyba', 'nedostupná') : st('pozor', 'nezjištěno')],
+        db.chyba && ['Důvod', esc(db.chyba)],
+        db.statistiky && ['Data', cislo(db.statistiky.cleni) + ' osob · ' + cislo(db.statistiky.uvnitr) + ' uvnitř · ' + cislo(db.statistiky.fssPocet) + ' FSS']
+    ]);
+
+    kv('kv-kiosek', k.bezi && !k.spadl ? [
+        ['Okno', st('ok', 'otevřené')],
+        ['Obrazovka', esc(({ home: 'úvod', admin: 'diagnostika', rules: 'pokyny', 'register-form': 'registrace', 'search-registered': 'hledání', 'arrival-confirm': 'podpis příchodu', 'departure': 'odchod' })[k.obrazovka] || k.obrazovka || '–')],
+        ['Jazyk', esc((k.jazyk || '–').toUpperCase())],
+        ['Spojení', k.offline ? st('chyba', 'offline') + (k.frontaOffline ? ' <small>' + k.frontaOffline + ' záznamů čeká na odeslání</small>' : '') : st('ok', 'online')],
+        ['Tablet', k.tablet ? (k.tablet.pripojen ? st('ok', 'připojen') + ' <small>' + esc(k.tablet.nazev + ' · ' + (k.tablet.rozliseni || '')) + '</small>' : st('chyba', 'nepřipojen') + (k.tablet.pritomen ? ' <small>zařízení je v USB</small>' : '')) : '–'],
+        k.tablet && k.tablet.chyba && ['Chyba tabletu', esc(k.tablet.chyba)],
+        ['Wacom licence', k.licenceWacom ? st('ok', 'vyplněná') : st('pozor', 'chybí – FSS se nevytváří')]
+    ] : [
+        ['Okno', k.spadl ? st('chyba', 'proces spadl') : st('pozor', 'není otevřené')],
+        ['Tip', esc('Diagnostika kiosku okno otevře a přepne na test tabletu.')]
+    ]);
+
+    kv('kv-aplikace', [
+        ['Verze', esc('GuestBook ' + a.verze) + (a.zabaleno ? '' : ' <small>spuštěno ze zdrojových souborů</small>')],
+        ['Běhové prostředí', esc('Electron ' + a.electron + ' · Chromium ' + a.chrome.split('.')[0] + ' · Node ' + a.node), true],
+        ['Systém', esc(a.os)],
+        ['Počítač', esc(a.hostitel + (a.uzivatel ? ' · ' + a.uzivatel : ''))],
+        ['Režim', esc(s.rezim.popis) + '<small>' + esc(s.rezim.detail) + '</small>'],
+        ['Běží', esc(trvani(Date.now() - a.spusteno)) + ' <small>PID ' + a.pid + '</small>'],
+        ['Paměť', esc(a.pametMb + ' MB aplikace · ' + a.volnaPametGb + ' z ' + a.systemPametGb + ' GB volných')]
+    ]);
+
+    kv('kv-sit', [
+        ['Název počítače', esc(s.sit.hostitel), true],
+        ...(s.sit.adresy.length ? s.sit.adresy.map(x => [x.rozhrani + ' · ' + x.rodina, esc(x.adresa), true]) : [['Adresy', st('chyba', 'žádné síťové připojení')]])
+    ]);
+
+    $('seznam-oken').innerHTML = s.okna.length ? s.okna.map(o => `
+        <div class="polozka">
+            <span class="stav-tecka ${o.spadlo ? 'chyba' : 'ok'}"></span>
+            <div class="tx"><b>${esc(o.nazev)}</b><small>${esc(o.url)}${o.pid ? ' · PID ' + o.pid : ''}${o.viditelne ? '' : ' · skryté'}</small></div>
+            <button class="mini" data-obnov-okno="${o.id}">Obnovit</button>
+            <button class="mini ${o.devtools ? 'zap' : ''}" data-devtools="${o.id}">DevTools</button>
+        </div>`).join('') : '<div class="prazdne">Žádné otevřené okno.</div>';
+
+    $('seznam-cest').innerHTML = s.cesty.map(c => `
+        <div class="polozka">
+            <div class="tx"><b>${esc(c.nazev)}</b><small class="${c.existuje ? '' : 'chybi'}" title="${esc(c.cesta)}">${esc(c.cesta)}${c.existuje ? '' : ' (zatím neexistuje)'}</small></div>
+            <button class="mini" data-kopiruj-cestu="${esc(c.cesta)}">Kopírovat</button>
+            <button class="mini" data-cesta="${esc(c.id)}" ${c.existuje || c.slozka ? '' : 'disabled'}>Otevřít</button>
+        </div>`).join('');
+
+    vykresliKonfiguraci();
+    $('pata-soubor').textContent = s.logy.soubor || '';
+    $('pata-soubor').title = s.logy.soubor ? 'Log se zapisuje do ' + s.logy.soubor : '';
+}
+
+function vykresliKonfiguraci() {
+    if (!posledniStav) return;
+    document.querySelectorAll('#konfig-zalozky button').forEach(b => b.classList.toggle('zap', b.dataset.konfig === konfigZalozka));
+    const polozky = posledniStav.konfigurace[konfigZalozka] || [];
+    $('konfig-tabulka').innerHTML = polozky.length
+        ? polozky.map(p => `<tr><td>${esc(p.klic)}</td><td class="${p.tajne ? 'tajne' : ''}">${p.hodnota === '' ? '<span style="color:#b8c0cc">prázdné</span>' : esc(p.hodnota)}</td></tr>`).join('')
+        : '<tr><td colspan="2" class="prazdne">Soubor chybí nebo je prázdný.</td></tr>';
+}
+
+let nacitani = false;
+let casStavu = 0;
+async function obnovStav(rucne) {
+    if (nacitani) return;
+    nacitani = true;
+    $('aktualizace').classList.add('nacita');
+    try {
+        const s = await ipcRenderer.invoke('ladeni-stav');
+        vykresliStav(s);
+        casStavu = Date.now();
+        $('hlaska-stav').className = 'hlaska';
+        if (rucne) toast('Stav obnoven', null, 'ok');
+    } catch (e) {
+        const h = $('hlaska-stav');
+        h.className = 'hlaska chyba';
+        h.textContent = 'Stav systému se nepodařilo načíst: ' + String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    } finally {
+        nacitani = false;
+        $('aktualizace').classList.remove('nacita');
+        popisAktualizace();
+    }
+}
+function popisAktualizace() {
+    if (!casStavu) return;
+    const s = Math.round((Date.now() - casStavu) / 1000);
+    $('aktualizace-text').textContent = s < 3 ? 'Aktualizováno právě teď' : 'Aktualizováno před ' + s + ' s';
+}
+
+function potvrd(titulek, text, ano) {
+    return new Promise(resolve => {
+        $('potvrzeni-titulek').textContent = titulek;
+        $('potvrzeni-text').textContent = text;
+        $('potvrzeni-ano').textContent = ano;
+        $('potvrzeni').classList.add('otevrene');
+        const konec = (v) => { $('potvrzeni').classList.remove('otevrene'); $('potvrzeni-ano').onclick = null; $('potvrzeni-ne').onclick = null; resolve(v); };
+        $('potvrzeni-ano').onclick = () => konec(true);
+        $('potvrzeni-ne').onclick = () => konec(false);
+        $('potvrzeni-ano').focus();
+    });
+}
+
+async function spustAkci(tl, nazev) {
+    if (nazev === 'restart-aplikace' && !(await potvrd('Restartovat aplikaci?', 'Kiosek, server i všechna okna se ukončí a znovu spustí. Rozepsaná registrace na kiosku se ztratí.', 'Restartovat'))) return;
+    const puvodni = tl.querySelector('span').textContent;
+    tl.disabled = true;
+    tl.querySelector('span').textContent = nazev === 'restart-serveru' ? 'Restartuji, chvíli strpení…' : nazev === 'test-db' ? 'Připojuji se…' : 'Pracuji…';
+    const r = await akce(nazev);
+    tl.disabled = false;
+    tl.querySelector('span').textContent = puvodni;
+    if (nazev === 'test-db') {
+        const h = $('hlaska-db');
+        h.className = 'hlaska ' + (r.ok ? 'ok' : 'chyba');
+        h.innerHTML = r.ok
+            ? '<b>Spojení funguje</b> · ' + esc(r.zprava || '') + ' · ' + r.ms + ' ms' + (r.verze ? '<code>' + esc(r.verze) + '</code>' : '')
+            : '<b>Spojení se nezdařilo.</b> ' + esc(r.chyba || '') + (r.technicky ? '<code>' + esc(r.technicky) + '</code>' : '');
+        toast(r.ok ? 'Databáze odpovídá' : 'Databáze nedostupná', r.ok ? r.zprava : r.chyba, r.ok ? 'ok' : 'chyba');
+        return;
+    }
+    if (r.ok) toast(tl.querySelector('b').textContent, r.zprava || 'Hotovo.', 'ok');
+    else toast(tl.querySelector('b').textContent, r.zprava || 'Akce se nepovedla.', 'chyba');
+    setTimeout(() => obnovStav(), 600);
+}
+
+async function exportuj() {
+    const tl = $('tl-export');
+    tl.disabled = true;
+    const r = await akce('export');
+    tl.disabled = false;
+    if (r.zruseno) return;
+    if (r.ok) toast('Balíček pro podporu uložen', r.cesta + ' · ' + Math.round(r.velikost / 1024) + ' kB', 'ok');
+    else toast('Export se nepovedl', r.zprava || '', 'chyba');
+}
+
+function vykresliPrikazy() {
+    try {
+        const p = require(nodePath.join(__dirname, 'prikazy.js'));
+        $('prikazy').innerHTML = p.PRIKAZY.map(x => `<code>${esc(x.prikaz)}</code><span>${esc(x.popis)}</span>`).join('')
+            + p.ZKRATKY.map(x => `<code>${esc(x.klavesy)}</code><span>${esc(x.popis)}${x.pin ? ' · na kiosku po zadání PIN' : ''}</span>`).join('');
+    } catch (e) { $('prikazy').innerHTML = '<span class="prazdne">Přehled příkazů není k dispozici.</span>'; }
+}
+
+$('viewport').addEventListener('scroll', () => {
+    const vp = $('viewport');
+    const uKonce = vp.scrollHeight - vp.scrollTop - vp.clientHeight < RADEK * 2;
+    if (uKonce !== sledovat) nastavSledovani(uKonce);
+    vykresli(false);
+}, { passive: true });
+window.addEventListener('resize', () => vykresli(true));
+
+$('vrstva').addEventListener('click', (e) => {
+    const r = e.target.closest('.r');
+    if (r) vyberZaznam(Number(r.dataset.i));
+});
+$('prazdno').addEventListener('click', (e) => {
+    if (e.target.id !== 'zrusit-filtry') return;
+    hledat = hledatMale = ''; $('hledat').value = '';
+    ['info', 'warn', 'error'].forEach(u => urovneZap.add(u)); zdrojeVyp.clear();
+    prefiltruj();
+});
+$('urovne').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-uroven]');
+    if (!b) return;
+    const u = b.dataset.uroven;
+    if (urovneZap.has(u)) urovneZap.delete(u); else urovneZap.add(u);
+    prefiltruj();
+});
+$('zdroje').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zdroj]');
+    if (!b) return;
+    const z = b.dataset.zdroj;
+    if (zdrojeVyp.has(z)) zdrojeVyp.delete(z); else zdrojeVyp.add(z);
+    prefiltruj();
+});
+$('zdroje').addEventListener('dblclick', (e) => {
+    const b = e.target.closest('[data-zdroj]');
+    if (!b) return;
+    zdrojeVyp.clear();
+    for (const k of new Set([...Object.keys(ZDROJE), ...Object.keys(pocty.zdroj)])) if (k !== b.dataset.zdroj) zdrojeVyp.add(k);
+    prefiltruj();
+});
+let casovacHledani = null;
+$('hledat').addEventListener('input', (e) => {
+    clearTimeout(casovacHledani);
+    casovacHledani = setTimeout(() => { hledat = e.target.value; hledatMale = hledat.toLowerCase(); prefiltruj(); }, 120);
+});
+$('tl-pauza').addEventListener('click', () => {
+    pozastaveno = !pozastaveno;
+    if (!pozastaveno && cekajici.length) {
+        const d = cekajici; cekajici = [];
+        for (const z of d) {
+            vse.push(z);
+            pocty.uroven[z.uroven] = (pocty.uroven[z.uroven] || 0) + 1;
+            pocty.zdroj[z.zdroj] = (pocty.zdroj[z.zdroj] || 0) + 1;
+            if (prochaziFiltrem(z)) zobrazene.push(z);
+        }
+        naplanujFiltry(); vykresli(true);
+    }
+    vykresliPatu();
+});
+$('tl-konec').addEventListener('click', () => nastavSledovani(!sledovat));
+$('tl-kopirovat').addEventListener('click', () => {
+    if (!zobrazene.length) { toast('Není co kopírovat', 'Filtru neodpovídá žádný řádek.'); return; }
+    kopiruj(zobrazene.map(radekTextu).join('\n'), cislo(zobrazene.length) + ' řádků v schránce.');
+});
+$('tl-vycistit').addEventListener('click', async () => {
+    vse = []; zobrazene = []; cekajici = []; vybranyId = null;
+    prepocitejPocty();
+    $('detail').classList.remove('otevreny');
+    await ipcRenderer.invoke('ladeni-vycisti');
+    vykresliFiltry(); vykresli(true);
+});
+$('detail-zavrit').addEventListener('click', zavriDetail);
+$('detail-kopirovat').addEventListener('click', () => {
+    const z = vse.find(x => x.id === vybranyId);
+    if (z) kopiruj(radekTextu(z), 'Záznam je ve schránce.');
+});
+$('tl-obnovit').addEventListener('click', () => obnovStav(true));
+$('tl-export').addEventListener('click', exportuj);
+$('konfig-zalozky').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-konfig]');
+    if (b) { konfigZalozka = b.dataset.konfig; vykresliKonfiguraci(); }
+});
+document.querySelector('.akce').addEventListener('click', (e) => {
+    const tl = e.target.closest('button');
+    if (!tl || tl.disabled) return;
+    if (tl.dataset.otevri) { akce('otevri', tl.dataset.otevri); toast(tl.querySelector('b').textContent, 'Otevírám…'); setTimeout(() => obnovStav(), 1500); }
+    else spustAkci(tl, tl.dataset.akce);
+});
+document.querySelector('aside').addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.devtools) { await akce('devtools', t.dataset.devtools); setTimeout(() => obnovStav(), 400); }
+    else if (t.dataset.obnovOkno) { const r = await akce('obnov-okno', t.dataset.obnovOkno); if (!r.ok) toast('Okno', r.zprava, 'chyba'); }
+    else if (t.dataset.cesta) { const r = await akce('otevri-cestu', t.dataset.cesta); if (!r.ok) toast('Nejde otevřít', r.zprava, 'chyba'); }
+    else if (t.dataset.kopirujCestu) kopiruj(t.dataset.kopirujCestu, t.dataset.kopirujCestu);
+});
+document.addEventListener('keydown', (e) => {
+    const vPoli = e.target.tagName === 'INPUT';
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('hledat').focus(); $('hledat').select(); return; }
+    if (e.key === 'F5') { e.preventDefault(); obnovStav(true); return; }
+    if (e.key === 'Escape') {
+        if ($('potvrzeni').classList.contains('otevrene')) { $('potvrzeni-ne').click(); return; }
+        if (vPoli && $('hledat').value) { $('hledat').value = ''; hledat = hledatMale = ''; prefiltruj(); return; }
+        if (vybranyId != null) zavriDetail();
+        return;
+    }
+    if (vPoli) return;
+    if (e.key === ' ') { e.preventDefault(); $('tl-pauza').click(); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && vybranyId != null) {
+        e.preventDefault();
+        const i = zobrazene.findIndex(z => z.id === vybranyId);
+        vyberZaznam(Math.max(0, Math.min(zobrazene.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))));
+    }
+    if (e.key === 'End') { e.preventDefault(); nastavSledovani(true); }
+});
+
+ipcRenderer.on('ladeni-log', (e, davka) => pridej(davka));
+
+(async () => {
+    vykresliPrikazy();
+    vykresliFiltry();
+    try { pridej(await ipcRenderer.invoke('ladeni-historie')); } catch (e) {}
+    vykresli(true);
+    obnovStav();
+    setInterval(() => { if (!document.hidden) obnovStav(); }, 5000);
+    setInterval(popisAktualizace, 1000);
+})();
+</script>
+</body>
+</html>

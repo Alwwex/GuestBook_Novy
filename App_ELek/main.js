@@ -7,13 +7,18 @@ const crypto = require('crypto');
 const https = require('https');
 const http = require('http');
 const { spawn } = require('child_process');
+const ladeni = require('./ladeni');
 
 const zamekInstance = app.requestSingleInstanceLock();
 if (!zamekInstance) {
-    console.log('Aplikace už běží (podívejte se na ikonu u hodin). Tahle instance se ukončuje.');
+    const predano = servisniPozadavek(process.argv).cil;
+    console.log(predano
+        ? 'GuestBook už běží – požadavek „' + predano + '“ byl předán běžící aplikaci.'
+        : 'Aplikace už běží (podívejte se na ikonu u hodin). Tahle instance se ukončuje.');
     app.quit();
 } else {
-    app.on('second-instance', () => {
+    app.on('second-instance', (udalost, argv) => {
+        if (prevezmiPozadavekDruheInstance(argv)) return;
         const okno = BrowserWindow.getAllWindows()[0];
         if (okno) {
             if (okno.isMinimized()) okno.restore();
@@ -192,7 +197,6 @@ function vytvorKiosek() {
         }
     });
     hlavniOkno.removeMenu();
-    if (process.env.DEBUG === '1') hlavniOkno.webContents.openDevTools();
     hlavniOkno.loadFile(path.join(SLOZKA_APLIKACE, 'www', 'index.html'));
     hlavniOkno.on('closed', () => { hlavniOkno = null; });
 }
@@ -214,7 +218,6 @@ function vytvorPruvodce() {
         }
     });
     okno.removeMenu();
-    if (process.env.DEBUG === '1') okno.webContents.openDevTools();
     okno.loadFile(path.join(SLOZKA_APLIKACE, 'pruvodce.html'));
     return okno;
 }
@@ -237,7 +240,6 @@ function vytvorNastaveni() {
         }
     });
     oknoNastaveni.removeMenu();
-    if (process.env.DEBUG === '1') oknoNastaveni.webContents.openDevTools();
     oknoNastaveni.loadFile(path.join(SLOZKA_APLIKACE, 'nastaveni.html'));
     oknoNastaveni.on('closed', () => { oknoNastaveni = null; });
     return oknoNastaveni;
@@ -454,9 +456,12 @@ function trayMenu() {
         { label: 'Správa', click: otevriSpravu }
     );
     if (!jeNakonfigurovano()) polozky.push({ label: 'Průvodce instalací', click: vytvorPruvodce });
+    polozky.push({ type: 'separator' });
+    if (!jeJenServer()) polozky.push({ label: 'Diagnostika kiosku', click: () => otevriServisniCil('diagnostika') });
     polozky.push(
+        { label: 'Debug konzole', click: () => otevriServisniCil('debug') },
         { type: 'separator' },
-        { label: 'Restartovat aplikaci', click: () => restartujAplikaci() },
+        { label: 'Restartovat aplikaci', click: () => restartujAplikaciBezpecne() },
         { label: 'Ukončit', click: () => app.quit() }
     );
     return Menu.buildFromTemplate(polozky);
@@ -1760,7 +1765,11 @@ function restartujAplikaci() {
     else app.relaunch();
     app.exit(0);
 }
-ipcMain.handle('restart-aplikace', () => { restartujAplikaci(); });
+async function restartujAplikaciBezpecne() {
+    try { await zastavServerAPockej(); } catch (e) {}
+    restartujAplikaci();
+}
+ipcMain.handle('restart-aplikace', () => { restartujAplikaciBezpecne(); });
 ipcMain.handle('otevri-odkaz', (e, url) => {
     url = String(url || '');
     if (/^https:\/\//i.test(url)) require('electron').shell.openExternal(url);
@@ -2197,6 +2206,102 @@ ipcMain.handle('obnov-kiosek', () => {
     return false;
 });
 
+function servisniPozadavek(argv) {
+    const prepinace = {
+        '--kiosek': 'kiosek', '--nastaveni': 'nastaveni', '--sprava': 'sprava', '--pruvodce': 'pruvodce',
+        '--diagnostika': 'diagnostika', '--konzole': 'debug', '--server': 'server'
+    };
+    const seznam = Array.isArray(argv) ? argv : [];
+    const nalezeny = seznam.find(a => prepinace[a]);
+    return { cil: nalezeny ? prepinace[nalezeny] : null, devtools: seznam.includes('--devtools') };
+}
+
+function spustSluzby() {
+    const ea = ctiEnvFile(APP_ENV_PATH);
+    if (ea.SPUSTIT_DB === '1' && !dbProces) spustDatabazi();
+    if (ea.SPUSTIT_SERVER === '1' || jeJenServer()) spustServer();
+}
+
+async function zastavServerAPockej() {
+    const stary = serverProces;
+    if (!stary) return;
+    let skoncil = false;
+    const konec = new Promise(r => stary.once('exit', () => { skoncil = true; r(); }));
+    zastavServer();
+    await Promise.race([konec, new Promise(r => setTimeout(r, 7000))]);
+    if (!skoncil) {
+        try { stary.kill('SIGKILL'); } catch (e) {}
+        await Promise.race([konec, new Promise(r => setTimeout(r, 1500))]);
+    }
+}
+
+async function restartujServer() {
+    await zastavServerAPockej();
+    spustServer();
+    obnovTrayMenu();
+    return pockejNaServer();
+}
+
+function zobrazDiagnostikuKiosku() {
+    if (!hlavniOkno || hlavniOkno.isDestroyed()) vytvorKiosek();
+    const wc = hlavniOkno.webContents;
+    const posli = () => { try { wc.send('servis-zobraz', 'diagnostika'); } catch (e) {} };
+    if (wc.isLoading() || !wc.getURL()) wc.once('did-finish-load', posli);
+    else posli();
+    return hlavniOkno;
+}
+
+function otevrenyPruvodce() {
+    return ladeni.vsechnaOkna().find(o => /pruvodce\.html/i.test(o.webContents.getURL())) || null;
+}
+
+async function otevriServisniCil(cil, sDevtools) {
+    let okno = null;
+    if (cil === 'kiosek') {
+        if (!hlavniOkno || hlavniOkno.isDestroyed()) vytvorKiosek();
+        okno = hlavniOkno;
+    } else if (cil === 'nastaveni') okno = vytvorNastaveni();
+    else if (cil === 'pruvodce') okno = otevrenyPruvodce() || vytvorPruvodce();
+    else if (cil === 'diagnostika') okno = zobrazDiagnostikuKiosku();
+    else if (cil === 'debug') okno = ladeni.otevriLadeni();
+    else if (cil === 'sprava') {
+        if (serverProces && !(await zkusZdravi(serverPort()))) await pockejNaServer();
+        await otevriSpravu();
+        okno = oknoSpravy;
+    } else if (cil === 'server') {
+        spustServer();
+        obnovTrayMenu();
+        return null;
+    } else return null;
+    if (okno && !okno.isDestroyed()) {
+        if (okno.isMinimized()) okno.restore();
+        okno.show();
+        okno.focus();
+        if (sDevtools && !okno.webContents.isDevToolsOpened()) okno.webContents.openDevTools({ mode: 'detach' });
+    }
+    return okno;
+}
+
+function prevezmiPozadavekDruheInstance(argv) {
+    const { cil, devtools } = servisniPozadavek(argv);
+    if (!cil) return false;
+    console.log('Další spuštění s požadavkem „' + cil + '“ – vyřizuje ho běžící aplikace.');
+    otevriServisniCil(cil, devtools).catch(e => console.error('Požadavek „' + cil + '“ se nepodařilo vyřídit:', e));
+    return true;
+}
+
+ladeni.nastav({
+    KONFIG_DIR, APP_ENV_PATH, SERVER_ENV_PATH, THEME_PATH, SLOZKA_APLIKACE, SLOZKA_SERVERU,
+    ctiEnvFile, dotazNaApi, adresaSpravy, serverPort, vzdalenyServer, jeJenServer, restartujServer, restartujAplikaci, zastavServerAPockej,
+    hlavniOkno: () => hlavniOkno,
+    serverProces: () => serverProces,
+    serverPosledniChyba: () => serverPosledniChyba,
+    dbProces: () => dbProces,
+    maPin: () => !!ctiEnvFile(APP_ENV_PATH).ADMIN_PIN,
+    otevri: (cil) => { otevriServisniCil(cil).catch(e => console.error('Okno „' + cil + '“ se nepodařilo otevřít:', e)); }
+});
+if (zamekInstance) ladeni.zacni(KONFIG_DIR);
+
 app.whenReady().then(() => {
     if (!zamekInstance) return;
     migrujStareEnv();
@@ -2215,19 +2320,18 @@ app.whenReady().then(() => {
 
     vytvorTray();
 
-    const arg = process.argv.find(a => ['--pruvodce', '--sprava', '--server', '--nastaveni'].includes(a));
-    if (arg === '--pruvodce') { vytvorPruvodce(); return; }
-    if (arg === '--sprava') { otevriSpravu(); return; }
-    if (arg === '--server') { spustServer(); return; }
-    if (arg === '--nastaveni') { vytvorNastaveni(); return; }
+    const pozadavek = servisniPozadavek(process.argv).cil;
+    if (pozadavek === 'pruvodce') { vytvorPruvodce(); return; }
+    if (['sprava', 'server', 'nastaveni'].includes(pozadavek)) { spustSluzby(); otevriServisniCil(pozadavek); return; }
 
-    if (!jeNakonfigurovano()) { vytvorPruvodce(); return; }
+    if (!jeNakonfigurovano()) { vytvorPruvodce(); if (pozadavek === 'debug') ladeni.otevriLadeni(); return; }
 
     const eaStart = ctiEnvFile(APP_ENV_PATH);
     if (eaStart.SPUSTIT_DB === '1') spustDatabazi();
     if (eaStart.SPUSTIT_SERVER === '1') spustServer();
     if (!jeJenServer()) vytvorKiosek();
     setTimeout(posliVzhledNaServer, 8000);
+    if (pozadavek) otevriServisniCil(pozadavek);
 });
 
 function ohlasVypnuti() {
@@ -2255,7 +2359,7 @@ function ohlasVypnuti() {
 
 let ukoncovani = false;
 app.on('before-quit', (udalost) => {
-    if (ukoncovani) return;
+    if (ukoncovani || !zamekInstance) return;
     ukoncovani = true;
     udalost.preventDefault();
     ohlasVypnuti().then(() => {
