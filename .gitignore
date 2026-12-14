@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.env
+!.env.example
+.npmrc
+API_Server/signatures/
+API_Server/admin_runtime/
+API_Server/admin_rotace.json
+*.fss
+.DS_Store
