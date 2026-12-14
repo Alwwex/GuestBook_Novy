@@ -685,7 +685,7 @@ app.post('/api/stav-kiosku', rateLimit(30), (req, res) => {
     if (req.body && req.body.vypnuto) {
         if (stavKiosku.cas) {
             console.log('kiosek ohlasil radne vypnuti');
-            posliOznameni('GuestBook: kiosek byl vypnut (radne ukonceni aplikace).');
+            posliOznameni('GuestBook: kiosek byl vypnut (řádné ukončení aplikace).');
         }
         stavKiosku = { cas: 0, tablet: null, vypnuto: Date.now() };
         stavHlidace.kiosek = true;
@@ -838,7 +838,7 @@ async function posliTeams(text) {
     });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    await fetch(CONFIG.OZNAMENI.teamsUrl, {
+    return await fetch(CONFIG.OZNAMENI.teamsUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: telo,
@@ -858,7 +858,7 @@ async function posliPodepsanyWebhook(text) {
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
+    return await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
         .finally(() => clearTimeout(t));
 }
 
@@ -876,18 +876,18 @@ async function hlidac() {
     try { await dbQuery('SELECT 1'); } catch (e) { dbOk = false; }
     if (dbOk !== stavHlidace.db) {
         stavHlidace.db = dbOk;
-        posliOznameni(dbOk ? 'LINTECH kiosek: databaze zase bezi.' : 'LINTECH kiosek: vypadla databaze, podpisy se neukladaji!');
+        posliOznameni(dbOk ? 'GuestBook: databáze je opět dostupná.' : 'GuestBook: databáze je nedostupná – nové registrace a podpisy se neukládají.');
     }
     const kiosekOk = stavKiosku.cas === 0 || (Date.now() - stavKiosku.cas) < 90 * 1000;
     if (kiosekOk !== stavHlidace.kiosek) {
         stavHlidace.kiosek = kiosekOk;
-        posliOznameni(kiosekOk ? 'LINTECH kiosek: aplikace se zase hlasi.' : 'LINTECH kiosek: aplikace se prestala hlasit (mozna spadla nebo je bez site).');
+        posliOznameni(kiosekOk ? 'GuestBook: kiosek se opět hlásí.' : 'GuestBook: kiosek se přestal hlásit (aplikace neběží nebo je bez připojení k síti).');
     }
     if (stavKiosku.cas > 0 && stavKiosku.tablet !== null) {
         const tabletOk = stavKiosku.tablet;
         if (tabletOk !== stavHlidace.tablet) {
             stavHlidace.tablet = tabletOk;
-            posliOznameni(tabletOk ? 'LINTECH kiosek: podpisovy tablet pripojen.' : 'LINTECH kiosek: podpisovy tablet je ODPOJENY.');
+            posliOznameni(tabletOk ? 'GuestBook: podpisový tablet je připojen.' : 'GuestBook: podpisový tablet je odpojený.');
         }
     }
 }
@@ -895,26 +895,41 @@ setInterval(hlidac, 30000);
 
 const ADMIN_SRC = path.join(__dirname, 'admin_panel.html');
 
-function vlozBrandingDoPanelu(html) {
+function nactiBranding() {
+    const out = { company: null, logo: null, primarni: null, akcent: null, pozadi: null };
     try {
         const themePath = path.join(path.dirname(ENV_PATH), 'theme.json');
-        if (!fs.existsSync(themePath)) return html;
+        if (!fs.existsSync(themePath)) return out;
         const t = JSON.parse(fs.readFileSync(themePath, 'utf-8'));
-        let vlozka = '';
-        const css = [];
-        if (/^#[0-9a-f]{6}$/i.test(t.primarni || '')) css.push('--blue:' + t.primarni);
-        if (/^#[0-9a-f]{6}$/i.test(t.akcent || '')) css.push('--red:' + t.akcent);
-        if (/^#[0-9a-f]{6}$/i.test(t.pozadi || '')) css.push('--paper:' + t.pozadi);
-        if (css.length) vlozka += '<style>:root{' + css.join(';') + '}</style>';
+        const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : null;
+        out.primarni = hex(t.primarni);
+        out.akcent = hex(t.akcent);
+        out.pozadi = hex(t.pozadi);
+        out.company = (typeof t.companyName === 'string' && t.companyName.trim()) ? t.companyName.trim().slice(0, 120) : null;
         let logoData = (typeof t.logoData === 'string' && t.logoData.startsWith('data:image/') && t.logoData.length < 4 * 1024 * 1024) ? t.logoData : null;
         if (!logoData && t.logo && fs.existsSync(t.logo) && fs.statSync(t.logo).size < 3 * 1024 * 1024) {
             const pripona = path.extname(t.logo).toLowerCase();
             const mime = pripona === '.svg' ? 'image/svg+xml' : (pripona === '.jpg' || pripona === '.jpeg') ? 'image/jpeg' : pripona === '.webp' ? 'image/webp' : pripona === '.ico' ? 'image/x-icon' : 'image/png';
             logoData = 'data:' + mime + ';base64,' + fs.readFileSync(t.logo).toString('base64');
         }
-        vlozka += '<script>window.GB_BRAND=' + JSON.stringify({ company: t.companyName || null, logo: logoData }) + '</script>';
-        return html.replace('</head>', vlozka + '</head>');
-    } catch (e) { return html; }
+        out.logo = logoData;
+    } catch (e) {}
+    return out;
+}
+
+function brandingVlozka(b) {
+    const css = [];
+    if (b.primarni) css.push('--blue:' + b.primarni, '--blue-2:color-mix(in srgb,' + b.primarni + ' 86%,#ffffff)');
+    if (b.akcent) css.push('--red:' + b.akcent);
+    if (b.pozadi) css.push('--paper:' + b.pozadi);
+    let vlozka = css.length ? '<style>:root{' + css.join(';') + '}</style>' : '';
+    vlozka += '<script>window.GB_BRAND=' + JSON.stringify({ company: b.company, logo: b.logo }).replace(/</g, '\\u003c') + '</script>';
+    return vlozka;
+}
+
+function vlozBrandingDoPanelu(html) {
+    try { return html.replace('</head>', brandingVlozka(nactiBranding()) + '</head>'); }
+    catch (e) { return html; }
 }
 let adminHtml = null;
 
@@ -970,7 +985,9 @@ function oznamAdminCestu(duvod) {
         posliOznameni(`GuestBook – nová adresa správy: ${url}\n(Heslo zůstává stejné jako dřív.)`);
     }
 }
+let predchoziAdminPath = null;
 function rotujAdminCestu() {
+    predchoziAdminPath = { cesta: aktualniAdminPath, platiDo: Date.now() + 2 * 60 * 1000 };
     aktualniAdminPath = novaAdminCesta();
     oznamAdminCestu('nova adresa');
 }
@@ -1004,34 +1021,188 @@ function jePod(req, suffix) {
     return req.path === aktualniAdminPath + suffix;
 }
 
+const FONTY_DIR = path.join(__dirname, 'fonts');
+const FONTY_SOUBORY = new Set(['fonts.css', 'FunnelDisplay-latin.woff2', 'FunnelDisplay-latin-ext.woff2', 'FunnelSans-latin.woff2', 'FunnelSans-latin-ext.woff2']);
+app.get(/^\/sprava\/fonts\/([A-Za-z0-9.-]+)$/, (req, res) => {
+    if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
+    const soubor = req.params[0];
+    if (!FONTY_SOUBORY.has(soubor) || !fs.existsSync(path.join(FONTY_DIR, soubor))) return res.status(404).send('Nenalezeno.');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.type(soubor.endsWith('.css') ? 'text/css' : 'font/woff2');
+    res.sendFile(path.join(FONTY_DIR, soubor));
+});
+
+function stranaPrihlaseni() {
+    const b = nactiBranding();
+    const nazev = b.company || 'GuestBook';
+    const inicialy = b.company ? escHtml(b.company.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()) : 'GB';
+    const logo = b.logo
+        ? `<span class="logo-dlazdice"><img src="${escHtml(b.logo)}" alt=""></span>`
+        : `<span class="logo-dlazdice monogram">${inicialy}</span>`;
+    return `<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Přihlášení · ${escHtml(nazev)} – Správa návštěv</title>
+<link rel="stylesheet" href="/sprava/fonts/fonts.css">
+<style>
+:root{--blue:#00205B;--blue-2:#002a75;--red:#EE2737;--cyan:#67D2DF;--ink:#454142;--muted:#6b7482;--paper:#F4F6F9;--line:#E3E8EF;--ok:#1f9d55}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Funnel Display','Segoe UI',sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;min-height:100vh;-webkit-font-smoothing:antialiased}
+.obal{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.karta{display:grid;grid-template-columns:1.05fr 1fr;width:min(100%,940px);min-height:540px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,32,91,.10);overflow:hidden}
+.znacka{position:relative;background:var(--blue);color:#fff;padding:44px 44px 40px;display:flex;flex-direction:column;overflow:hidden}
+.znacka::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(160deg,#000 10%,transparent 75%);-webkit-mask-image:linear-gradient(160deg,#000 10%,transparent 75%)}
+.znacka>*{position:relative}
+.logo-dlazdice{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:14px;background:#fff;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.logo-dlazdice img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.logo-dlazdice.monogram{color:var(--blue);font-weight:800;font-size:22px;letter-spacing:.5px}
+.znacka h2{margin:34px 0 10px;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.2px}
+.znacka p{margin:0;max-width:330px;font-family:'Funnel Sans','Segoe UI',sans-serif;font-size:15.5px;line-height:1.6;color:rgba(255,255,255,.78)}
+.znacka ul{list-style:none;margin:auto 0 0;padding:28px 0 0;display:grid;gap:12px;font-size:14.5px;color:rgba(255,255,255,.86)}
+.znacka li{display:flex;align-items:center;gap:12px}
+.znacka li i{width:8px;height:8px;border-radius:2px;background:var(--cyan);flex-shrink:0}
+.krizek{position:absolute;width:72px;height:72px;right:40px;top:40px}
+.krizek::before,.krizek::after{content:"";position:absolute;background:var(--red)}
+.krizek::before{left:calc(50% - 1.5px);top:0;width:3px;height:100%;background:linear-gradient(to bottom,var(--red) 0 40%,transparent 40% 60%,var(--red) 60% 100%)}
+.krizek::after{top:calc(50% - 1.5px);left:0;height:3px;width:100%;background:linear-gradient(to right,var(--red) 0 40%,transparent 40% 60%,var(--red) 60% 100%)}
+.formular{padding:56px 52px 44px;display:flex;flex-direction:column;justify-content:center}
+.formular h1{margin:0 0 8px;color:var(--blue);font-size:28px;font-weight:700;letter-spacing:-.2px}
+.formular .popis{margin:0 0 30px;color:var(--muted);font-family:'Funnel Sans','Segoe UI',sans-serif;font-size:15px;line-height:1.55}
+label{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.pole{position:relative}
+input{width:100%;height:52px;padding:0 52px 0 16px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:17px;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s}
+input:hover{border-color:#cfd7e2}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 12%,transparent)}
+input.chybne{border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 12%,transparent)}
+.ukaz{position:absolute;right:6px;top:6px;width:40px;height:40px;border:none;background:none;border-radius:8px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ukaz:hover{background:var(--paper);color:var(--blue)}
+.ukaz:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.capslock{display:none;margin-top:8px;font-size:13px;color:#8a5a00}
+.capslock.ano{display:block}
+.zprava{display:none;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;font-family:'Funnel Sans','Segoe UI',sans-serif}
+.zprava.ano{display:flex}
+.zprava svg{flex-shrink:0;margin-top:1px}
+.zprava.chyba{background:#fdecee;color:#a11624;border:1px solid #f7c9ce}
+.zprava.info{background:color-mix(in srgb,var(--blue) 6%,#fff);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 16%,#fff)}
+button.hlavni{margin-top:22px;width:100%;height:52px;border:none;border-radius:10px;background:var(--blue);color:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s,transform .1s}
+button.hlavni:hover{background:var(--blue-2)}
+button.hlavni:active{transform:translateY(1px)}
+button.hlavni:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 35%,transparent);outline-offset:2px}
+button.hlavni:disabled{opacity:.7;cursor:progress}
+.tocka{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:toc .8s linear infinite;display:none}
+button.nacita .tocka{display:block}
+@keyframes toc{to{transform:rotate(360deg)}}
+.napoveda{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);line-height:1.55;font-family:'Funnel Sans','Segoe UI',sans-serif}
+.napoveda b{color:var(--ink);font-weight:600}
+footer{text-align:center;padding:0 20px 22px;font-size:12.5px;color:#8a929e}
+footer b{color:var(--blue);font-weight:600}
+@media (max-width:820px){
+.karta{grid-template-columns:1fr;min-height:0}
+.znacka{padding:28px 28px 26px}
+.znacka h2{margin:20px 0 6px;font-size:26px}
+.znacka ul{display:none}
+.krizek{width:44px;height:44px;right:26px;top:26px}
+.formular{padding:34px 28px 30px}
+}
+</style>${brandingVlozka(b)}</head><body>
+<div class="obal"><div class="karta">
+<div class="znacka">
+${logo}
+<h2>${escHtml(nazev)}</h2>
+<p>Správa návštěv – přehled o tom, kdo je v budově, docházka, osoby a bezpečnostní pokyny na jednom místě.</p>
+<ul><li><i></i>Živý přehled osob v budově</li><li><i></i>Docházka s exportem a tiskem</li><li><i></i>Elektronické podpisy a šifrovaný záznam FSS</li></ul>
+<span class="krizek" aria-hidden="true"></span>
+</div>
+<form class="formular" id="formular" novalidate>
+<h1>Přihlášení do správy</h1>
+<p class="popis">Pro pokračování zadejte heslo správce.</p>
+<label for="h">Heslo</label>
+<div class="pole">
+<input type="password" id="h" name="heslo" autocomplete="current-password" autofocus required>
+<button type="button" class="ukaz" id="ukaz" aria-label="Zobrazit heslo" title="Zobrazit heslo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+<div class="capslock" id="caps">Je zapnutý Caps Lock.</div>
+<div class="zprava" id="zprava" role="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg><span id="zprava-text"></span></div>
+<button type="submit" class="hlavni" id="tlacitko"><span class="tocka"></span><span id="tlacitko-text">Přihlásit se</span></button>
+<div class="napoveda">Heslo nastavíte v aplikaci GuestBook v části <b>Nastavení → Správa a přístup</b>.</div>
+</form>
+</div></div>
+<footer><b>GuestBook</b> · LINTECH, spol. s r.o.</footer>
+<script>
+const vstup = document.getElementById('h');
+const zprava = document.getElementById('zprava');
+const tlacitko = document.getElementById('tlacitko');
+function ukazZpravu(text, typ) {
+    document.getElementById('zprava-text').textContent = text;
+    zprava.className = 'zprava ano ' + (typ || 'chyba');
+    vstup.classList.toggle('chybne', (typ || 'chyba') === 'chyba');
+}
+function skryjZpravu() { zprava.className = 'zprava'; vstup.classList.remove('chybne'); }
+const parametry = new URLSearchParams(location.search);
+if (parametry.has('odhlaseno')) ukazZpravu('Byli jste bezpečně odhlášeni.', 'info');
+if (parametry.has('vyprselo')) ukazZpravu('Platnost přihlášení vypršela. Přihlaste se prosím znovu.', 'info');
+if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+(async function () {
+    const t = sessionStorage.getItem('t');
+    if (!t) return;
+    try {
+        const r = await fetch('/api/admin/rotace-stav', { headers: { 'X-Admin-Token': t } });
+        if (r.ok) {
+            const d = await r.json();
+            location.replace(d.aktualniAdminPath + '/panel?t=' + encodeURIComponent(t) + location.hash);
+            return;
+        }
+    } catch (e) {}
+    sessionStorage.removeItem('t');
+})();
+document.getElementById('ukaz').addEventListener('click', () => {
+    const skryte = vstup.type === 'password';
+    vstup.type = skryte ? 'text' : 'password';
+    const b = document.getElementById('ukaz');
+    b.title = skryte ? 'Skrýt heslo' : 'Zobrazit heslo';
+    b.setAttribute('aria-label', b.title);
+    vstup.focus();
+});
+vstup.addEventListener('keyup', e => document.getElementById('caps').classList.toggle('ano', !!(e.getModifierState && e.getModifierState('CapsLock'))));
+vstup.addEventListener('input', skryjZpravu);
+document.getElementById('formular').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!vstup.value) { ukazZpravu('Zadejte prosím heslo.'); vstup.focus(); return; }
+    tlacitko.disabled = true; tlacitko.classList.add('nacita');
+    document.getElementById('tlacitko-text').textContent = 'Přihlašuji…';
+    try {
+        const r = await fetch(location.pathname + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ heslo: vstup.value }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.token) {
+            sessionStorage.setItem('t', d.token);
+            location.href = (d.cesta || location.pathname) + '/panel?t=' + encodeURIComponent(d.token) + location.hash;
+            return;
+        }
+        if (r.status === 401) ukazZpravu('Nesprávné heslo. Zkontrolujte prosím zadání a zkuste to znovu.');
+        else if (r.status === 429) ukazZpravu('Příliš mnoho neúspěšných pokusů. Zkuste to prosím znovu za několik minut.');
+        else if (r.status === 404) ukazZpravu('Adresa správy se mezitím změnila. Otevřete prosím aktuální adresu z aplikace GuestBook.');
+        else ukazZpravu('Přihlášení se nezdařilo. Zkuste to prosím znovu.');
+        vstup.select();
+    } catch (err) {
+        ukazZpravu('Server neodpovídá. Zkontrolujte připojení k síti a zkuste to znovu.');
+    }
+    tlacitko.disabled = false; tlacitko.classList.remove('nacita');
+    document.getElementById('tlacitko-text').textContent = 'Přihlásit se';
+});
+</script></body></html>`;
+}
+
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)$/i, (req, res, next) => {
     if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
     if (req.path !== aktualniAdminPath) {
         const ip = String(req.ip || '');
         if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') {
-            return res.redirect(aktualniAdminPath);
+            const dotaz = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+            return res.redirect(aktualniAdminPath + dotaz);
         }
         return res.status(404).send('Nenalezeno.');
     }
-    res.type('html').send(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LINTECH sprava</title><style>
-body{font-family:'Segoe UI',sans-serif;background:#F4F6F9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
-.box{background:#fff;border:1px solid #E3E8EF;border-top:4px solid #EE2737;border-radius:14px;padding:34px;width:min(92vw,380px);box-shadow:0 18px 50px rgba(0,32,91,.10)}
-h1{color:#00205B;font-size:22px;margin:0 0 6px}p{color:#6b7482;font-size:14px;margin:0 0 18px}
-input{width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #E3E8EF;border-radius:10px;font-size:16px}
-button{width:100%;margin-top:12px;padding:14px;background:#00205B;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
-.err{color:#a11624;font-size:13.5px;margin-top:10px;display:none}
-</style></head><body><div class="box"><h1>Správa systému</h1><p>Zadejte přístupové heslo.</p>
-<input type="password" id="h" placeholder="Heslo" autofocus>
-<button onclick="prihlasit()">Přihlásit</button><div class="err" id="e">Nesprávné heslo.</div>
-<script>
-async function prihlasit(){
-  const r = await fetch(location.pathname + '/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({heslo: document.getElementById('h').value})});
-  if(r.ok){ const d = await r.json(); location.href = location.pathname + '/panel?t=' + d.token; }
-  else document.getElementById('e').style.display='block';
-}
-document.getElementById('h').addEventListener('keydown', e => { if(e.key==='Enter') prihlasit(); });
-</script></div></body></html>`);
+    res.type('html').send(stranaPrihlaseni());
 });
 
 const PRIJIMANA_HESLA = [];
@@ -1064,15 +1235,16 @@ function overAdminHeslo(poslane) {
 const adminLoginPokusy = new Map();
 app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
     if (!jeSpravaPovolena(req)) return res.status(404).json({ error: 'Nenalezeno.' });
-    if (req.path !== aktualniAdminPath + '/login') return res.status(404).json({ error: 'Nenalezeno.' });
+    const predchoziPlati = predchoziAdminPath && Date.now() < predchoziAdminPath.platiDo && req.path === predchoziAdminPath.cesta + '/login';
+    if (req.path !== aktualniAdminPath + '/login' && !predchoziPlati) return res.status(404).json({ error: 'Nenalezeno.' });
     const ip = req.ip;
     const pokusy = adminLoginPokusy.get(ip) || [];
     const aktualni = pokusy.filter(t => Date.now() - t < 10 * 60 * 1000);
-    if (aktualni.length >= 8) return res.status(429).json({ error: 'Moc pokusů, zkuste to za chvíli.' });
+    if (aktualni.length >= 8) return res.status(429).json({ error: 'Příliš mnoho neúspěšných pokusů. Zkuste to prosím znovu za několik minut.' });
     if (overAdminHeslo(req.body.heslo)) {
         const token = crypto.randomBytes(24).toString('hex');
         adminTokeny.set(token, Date.now());
-        return res.json({ token });
+        return res.json({ token, cesta: aktualniAdminPath });
     }
     aktualni.push(Date.now());
     adminLoginPokusy.set(ip, aktualni);
@@ -1080,9 +1252,14 @@ app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
 });
 
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)\/panel$/i, (req, res) => {
-    if (req.path !== aktualniAdminPath + '/panel') return res.status(404).send('Nenalezeno.');
-    if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath);
-    if (!adminHtml) return res.status(503).send('Správa není k dispozici (chybí admin.enc).');
+    if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
+    if (req.path !== aktualniAdminPath + '/panel') {
+        const ip = String(req.ip || '');
+        if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return res.redirect(aktualniAdminPath);
+        return res.status(404).send('Nenalezeno.');
+    }
+    if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath + (req.query.t ? '?vyprselo=1' : ''));
+    if (!adminHtml) return res.status(503).type('text').send('Webová správa momentálně není k dispozici.');
     res.type('html').send(adminHtml);
 });
 
@@ -1270,11 +1447,414 @@ app.post('/api/admin/rotace-prepni', express.json(), (req, res) => {
     });
 });
 
+const SERVER_START = Date.now();
+
+function jeAdmin(req, res) {
+    if (overAdminToken(req.headers['x-admin-token'])) return true;
+    res.status(401).json({ error: 'Platnost přihlášení vypršela. Přihlaste se prosím znovu.' });
+    return false;
+}
+
+function dvojmisto(n) { return String(n).padStart(2, '0'); }
+function datumText(d) { return d.getFullYear() + '-' + dvojmisto(d.getMonth() + 1) + '-' + dvojmisto(d.getDate()); }
+function mistniCasText(d) { return datumText(d) + ' ' + dvojmisto(d.getHours()) + ':' + dvojmisto(d.getMinutes()) + ':' + dvojmisto(d.getSeconds()); }
+function casNaText(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (v instanceof Date) {
+        if (isNaN(v.getTime())) return null;
+        if (DB_TYP === 'mssql') {
+            return v.getUTCFullYear() + '-' + dvojmisto(v.getUTCMonth() + 1) + '-' + dvojmisto(v.getUTCDate()) + ' '
+                + dvojmisto(v.getUTCHours()) + ':' + dvojmisto(v.getUTCMinutes()) + ':' + dvojmisto(v.getUTCSeconds());
+        }
+        return mistniCasText(v);
+    }
+    const s = String(v).replace('T', ' ');
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return null;
+    return (s.length >= 19 ? s.slice(0, 19) : s.slice(0, 16) + ':00');
+}
+function textNaCas(s) {
+    const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+}
+function platneDatum(s) {
+    return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(textNaCas(s)) ? s : null;
+}
+
+app.get('/api/admin/prehled', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const ted = new Date();
+        const dnes = new Date(ted.getFullYear(), ted.getMonth(), ted.getDate());
+        const od30 = new Date(dnes); od30.setDate(od30.getDate() - 29);
+        const pondeli = new Date(dnes); pondeli.setDate(pondeli.getDate() - ((dnes.getDay() + 6) % 7));
+        const minulePondeli = new Date(pondeli); minulePondeli.setDate(minulePondeli.getDate() - 7);
+        const zacatek = minulePondeli < od30 ? minulePondeli : od30;
+        const radky = await dbQuery(
+            `SELECT d.id, d.navstevnik_id, d.stav, d.cas_prichodu, d.cas_odchodu, n.jmeno, n.spolecnost
+             FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id
+             WHERE d.cas_prichodu >= ?`,
+            [mistniCasText(zacatek)]
+        );
+        const [{ c: cleni }] = await dbQuery('SELECT COUNT(*) c FROM navstevnici');
+        const [{ c: uvnitr }] = await dbQuery("SELECT COUNT(*) c FROM dochazka WHERE stav = 'Uvnitr'");
+        let noveOsoby = null;
+        try {
+            const [{ c }] = await dbQuery('SELECT COUNT(*) c FROM navstevnici WHERE vytvoreno >= ?', [mistniCasText(od30)]);
+            noveOsoby = Number(c);
+        } catch (e) {}
+
+        const vcera = new Date(dnes); vcera.setDate(vcera.getDate() - 1);
+        const tedMinusTyden = new Date(ted); tedMinusTyden.setDate(tedMinusTyden.getDate() - 7);
+        const tedMinusDen = new Date(ted); tedMinusDen.setDate(tedMinusDen.getDate() - 1);
+        const dny = new Map();
+        for (let i = 0; i < 30; i++) { const d = new Date(od30); d.setDate(d.getDate() + i); dny.set(datumText(d), 0); }
+        const hodiny = new Array(24).fill(0);
+        const osoby30 = new Set();
+        let dnesPocet = 0, vceraDoTed = 0, tyden = 0, minulyTydenDoTed = 0, mesic = 0;
+        let sumaPobytu = 0, pocetPobytu = 0;
+        const udalosti = [];
+        for (const r of radky) {
+            const prichodText = casNaText(r.cas_prichodu);
+            const prichod = textNaCas(prichodText);
+            if (!prichod) continue;
+            const odchodText = casNaText(r.cas_odchodu);
+            const odchod = textNaCas(odchodText);
+            const den = prichodText.slice(0, 10);
+            if (prichod >= dnes) dnesPocet++;
+            if (prichod >= vcera && prichod < dnes && prichod <= tedMinusDen) vceraDoTed++;
+            if (prichod >= pondeli) tyden++;
+            if (prichod >= minulePondeli && prichod < pondeli && prichod <= tedMinusTyden) minulyTydenDoTed++;
+            if (prichod >= od30) {
+                mesic++;
+                if (dny.has(den)) dny.set(den, dny.get(den) + 1);
+                hodiny[prichod.getHours()]++;
+                osoby30.add(r.navstevnik_id);
+                if (odchod && odchod > prichod) {
+                    const min = (odchod - prichod) / 60000;
+                    if (min < 24 * 60) { sumaPobytu += min; pocetPobytu++; }
+                }
+            }
+            udalosti.push({ typ: 'prichod', cas: prichodText, jmeno: r.jmeno, spolecnost: r.spolecnost, navstevnikId: r.navstevnik_id });
+            if (odchodText) udalosti.push({ typ: 'odchod', cas: odchodText, jmeno: r.jmeno, spolecnost: r.spolecnost, navstevnikId: r.navstevnik_id });
+        }
+        udalosti.sort((a, b) => a.cas < b.cas ? 1 : a.cas > b.cas ? -1 : 0);
+        res.json({
+            uvnitr: Number(uvnitr), cleni: Number(cleni), noveOsoby,
+            dnes: dnesPocet, vceraDoTed, tyden, minulyTydenDoTed, mesic,
+            unikatnich30: osoby30.size,
+            prumernyPobytMin: pocetPobytu ? Math.round(sumaPobytu / pocetPobytu) : null,
+            dny: [...dny.entries()].map(([datum, pocet]) => ({ datum, pocet })),
+            hodiny,
+            udalosti: udalosti.slice(0, 12),
+            serverCas: mistniCasText(ted),
+            behMs: Date.now() - SERVER_START
+        });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.get('/api/admin/v-budove', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const rows = await dbQuery(
+            `SELECT d.id AS dochazka_id, n.id AS navstevnik_id, n.jmeno, n.email, n.spolecnost, n.telefon, d.cas_prichodu
+             FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id
+             WHERE d.stav = 'Uvnitr'
+             ORDER BY d.cas_prichodu DESC`
+        );
+        res.json({
+            serverCas: mistniCasText(new Date()),
+            osoby: rows.map(r => ({
+                dochazkaId: r.dochazka_id, navstevnikId: r.navstevnik_id, jmeno: r.jmeno, email: r.email,
+                spolecnost: r.spolecnost, telefon: r.telefon, prichod: casNaText(r.cas_prichodu)
+            }))
+        });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.post('/api/admin/odchod-hromadne', express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const ids = (Array.isArray(req.body.ids) ? req.body.ids : [])
+            .map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 2000);
+        if (!ids.length) return res.status(400).json({ error: 'Nevybrali jste nikoho.' });
+        let zapsano = 0;
+        for (const id of ids) {
+            const r = await dbQuery("UPDATE dochazka SET stav = 'Odesel', cas_odchodu = NOW() WHERE id = ? AND stav = 'Uvnitr'", [id]);
+            zapsano += Number((r && r.affectedRows) || 0);
+        }
+        console.log('sprava: hromadne zapsan odchod (' + zapsano + ')');
+        res.json({ success: true, zapsano });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.get('/api/admin/osoby', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const osoby = await dbQuery(
+            `SELECT n.id, n.jmeno, n.email, n.telefon, n.spolecnost, n.vytvoreno,
+                    CASE WHEN n.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss,
+                    CASE WHEN n.podpis_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis
+             FROM navstevnici n`
+        );
+        const souhrn = await dbQuery(
+            `SELECT navstevnik_id, COUNT(*) AS pocet, MAX(cas_prichodu) AS posledni,
+                    SUM(CASE WHEN stav = 'Uvnitr' THEN 1 ELSE 0 END) AS uvnitr
+             FROM dochazka GROUP BY navstevnik_id`
+        );
+        const mapa = new Map(souhrn.map(s => [Number(s.navstevnik_id), s]));
+        res.json(osoby.map(o => {
+            const s = mapa.get(Number(o.id)) || {};
+            return {
+                id: o.id, jmeno: o.jmeno, email: o.email, telefon: o.telefon, spolecnost: o.spolecnost,
+                vytvoreno: casNaText(o.vytvoreno), maFss: !!Number(o.ma_fss), maPodpis: !!Number(o.ma_podpis),
+                pocet: Number(s.pocet || 0), posledni: casNaText(s.posledni), uvnitr: Number(s.uvnitr || 0) > 0
+            };
+        }));
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.get('/api/admin/osoba/:id', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Neplatné ID osoby.' });
+        const [o] = await dbQuery(
+            `SELECT id, jmeno, email, telefon, spolecnost, vytvoreno, podpis_base64,
+                    CASE WHEN fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
+             FROM navstevnici WHERE id = ?`, [id]);
+        if (!o) return res.status(404).json({ error: 'Osoba nebyla nalezena. Mohla být mezitím smazána.' });
+        const historie = await dbQuery(
+            `SELECT id, stav, cas_prichodu, cas_odchodu,
+                    CASE WHEN podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
+                    CASE WHEN fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
+             FROM dochazka WHERE navstevnik_id = ? ORDER BY cas_prichodu DESC LIMIT 300`, [id]);
+        res.json({
+            id: o.id, jmeno: o.jmeno, email: o.email, telefon: o.telefon, spolecnost: o.spolecnost,
+            vytvoreno: casNaText(o.vytvoreno), podpis: o.podpis_base64 || null, maFss: !!Number(o.ma_fss),
+            historie: historie.map(h => ({
+                id: h.id, stav: h.stav, prichod: casNaText(h.cas_prichodu), odchod: casNaText(h.cas_odchodu),
+                maPodpis: !!Number(h.ma_podpis), maFss: !!Number(h.ma_fss)
+            }))
+        });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+const DOCHAZKA_LIMIT = 5000;
+async function nactiDochazkuSFiltrem(q) {
+    const dnes = new Date();
+    const vychoziOd = new Date(dnes.getFullYear(), dnes.getMonth(), dnes.getDate() - 6);
+    const od = platneDatum(q.od) || datumText(vychoziOd);
+    const doDatum = platneDatum(q.do) || datumText(dnes);
+    const konec = textNaCas(doDatum); konec.setDate(konec.getDate() + 1);
+    const podminky = ['d.cas_prichodu >= ?', 'd.cas_prichodu < ?'];
+    const params = [od + ' 00:00:00', mistniCasText(konec)];
+    const osoba = Number(q.osoba);
+    if (Number.isInteger(osoba) && osoba > 0) { podminky.push('d.navstevnik_id = ?'); params.push(osoba); }
+    if (q.stav === 'Uvnitr' || q.stav === 'Odesel') { podminky.push('d.stav = ?'); params.push(q.stav); }
+    const hledat = sanitizeString(q.hledat, 100);
+    if (hledat) {
+        podminky.push('(n.jmeno LIKE ? OR n.spolecnost LIKE ? OR n.email LIKE ?)');
+        params.push('%' + hledat + '%', '%' + hledat + '%', '%' + hledat + '%');
+    }
+    const rows = await dbQuery(
+        `SELECT d.id, d.navstevnik_id, n.jmeno, n.email, n.telefon, n.spolecnost, d.stav, d.cas_prichodu, d.cas_odchodu,
+                CASE WHEN d.podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
+                CASE WHEN d.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
+         FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id
+         WHERE ${podminky.join(' AND ')}
+         ORDER BY d.cas_prichodu DESC LIMIT ${DOCHAZKA_LIMIT}`,
+        params
+    );
+    return {
+        od, do: doDatum,
+        radky: rows.map(r => ({
+            id: r.id, navstevnikId: r.navstevnik_id, jmeno: r.jmeno, email: r.email, telefon: r.telefon,
+            spolecnost: r.spolecnost, stav: r.stav, prichod: casNaText(r.cas_prichodu), odchod: casNaText(r.cas_odchodu),
+            maPodpis: !!Number(r.ma_podpis), maFss: !!Number(r.ma_fss)
+        }))
+    };
+}
+
+app.get('/api/admin/dochazka', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const v = await nactiDochazkuSFiltrem(req.query || {});
+        res.json({ ...v, omezeno: v.radky.length >= DOCHAZKA_LIMIT, limit: DOCHAZKA_LIMIT, serverCas: mistniCasText(new Date()) });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+function csvPole(v) {
+    let s = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvCas(s) {
+    const d = textNaCas(s);
+    if (!d) return '';
+    return dvojmisto(d.getDate()) + '.' + dvojmisto(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + dvojmisto(d.getHours()) + ':' + dvojmisto(d.getMinutes());
+}
+
+app.get('/api/admin/dochazka-csv', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const v = await nactiDochazkuSFiltrem(req.query || {});
+        const hlavicka = ['ID', 'Jméno', 'Společnost', 'E-mail', 'Telefon', 'Příchod', 'Odchod', 'Doba pobytu (h:mm)', 'Stav', 'Podpis', 'FSS'];
+        const radky = [hlavicka.map(csvPole).join(';')];
+        for (const r of v.radky) {
+            const a = textNaCas(r.prichod), b = textNaCas(r.odchod);
+            let doba = '';
+            if (a && b && b >= a) { const m = Math.round((b - a) / 60000); doba = Math.floor(m / 60) + ':' + dvojmisto(m % 60); }
+            radky.push([
+                r.id, r.jmeno, r.spolecnost, r.email, r.telefon, csvCas(r.prichod), csvCas(r.odchod), doba,
+                r.stav === 'Uvnitr' ? 'V budově' : 'Odešel/a', r.maPodpis ? 'ano' : 'ne', r.maFss ? 'ano' : 'ne'
+            ].map(csvPole).join(';'));
+        }
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="dochazka_${v.od}_${v.do}.csv"`);
+        res.send('﻿' + radky.join('\r\n') + '\r\n');
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+function maskujUrl(u) {
+    if (!u) return '';
+    try { const x = new URL(u); return x.protocol + '//' + x.host + '/…'; } catch (e) { return '…'; }
+}
+function lzeZapsatKonfiguraci() {
+    try { fs.accessSync(fs.existsSync(ENV_PATH) ? ENV_PATH : path.dirname(ENV_PATH), fs.constants.W_OK); return true; }
+    catch (e) { return false; }
+}
+function zapisDoKonfigurace(hodnoty) {
+    let radky = [];
+    try { radky = fs.readFileSync(ENV_PATH, 'utf-8').split(/\r?\n/); } catch (e) {}
+    const zbyva = { ...hodnoty };
+    radky = radky.map(r => {
+        const m = r.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/);
+        if (m && Object.prototype.hasOwnProperty.call(zbyva, m[1])) {
+            const v = zbyva[m[1]];
+            delete zbyva[m[1]];
+            return m[1] + '=' + v;
+        }
+        return r;
+    });
+    while (radky.length && radky[radky.length - 1].trim() === '') radky.pop();
+    for (const [k, v] of Object.entries(zbyva)) radky.push(k + '=' + v);
+    fs.writeFileSync(ENV_PATH, radky.join('\n') + '\n', 'utf-8');
+    Object.assign(ENV, hodnoty);
+}
+function povoleneIpSeznam() {
+    return String(ENV.ADMIN_POVOLENE_IP || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+app.get('/api/admin/nastaveni', (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    res.json({
+        oznameni: {
+            kanal: CONFIG.OZNAMENI.kanal,
+            teamsUrl: maskujUrl(CONFIG.OZNAMENI.teamsUrl),
+            webhookUrl: maskujUrl(CONFIG.OZNAMENI.webhookUrl),
+            webhookTajemstvi: !!CONFIG.OZNAMENI.webhookTajemstvi
+        },
+        povoleneIp: povoleneIpSeznam(),
+        vaseIp: String(req.ip || '').replace(/^::ffff:/, ''),
+        sit: { host: CONFIG.HOST, lanOnly: LAN_ONLY, apiPort: CONFIG.PORT, adminPort: CONFIG.ADMIN_PORT, ip: serverIP() },
+        databaze: {
+            typ: DB_TYP === 'mssql' ? 'Microsoft SQL Server' : 'MySQL / MariaDB',
+            mssql: DB_TYP === 'mssql',
+            nazev: CONFIG.DB.database,
+            server: DB_TYP === 'mssql' && ENV.DB_CONNECTION_STRING ? 'připojovací řetězec' : CONFIG.DB.host + ':' + CONFIG.DB.port
+        },
+        fss: /^[0-9a-fA-F]{64}$/.test(CONFIG.FSS_KEY),
+        lzeUpravit: lzeZapsatKonfiguraci(),
+        behMs: Date.now() - SERVER_START
+    });
+});
+
+app.post('/api/admin/nastaveni-oznameni', express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const b = req.body || {};
+    const kanal = String(b.kanal || 'none');
+    if (!['none', 'teams', 'webhook'].includes(kanal)) return res.status(400).json({ error: 'Neznámý kanál oznámení.' });
+    const jednoRadkove = v => typeof v === 'string' && !/[\r\n]/.test(v);
+    const zmeny = { OZNAMENI_KANAL: kanal };
+    const teamsUrl = jednoRadkove(b.teamsUrl) ? b.teamsUrl.trim() : '';
+    const webhookUrl = jednoRadkove(b.webhookUrl) ? b.webhookUrl.trim() : '';
+    if (teamsUrl) {
+        if (!/^https:\/\/\S+$/i.test(teamsUrl) || teamsUrl.length > 1000) return res.status(400).json({ error: 'Adresa pro Microsoft Teams musí začínat https://.' });
+        zmeny.OZNAMENI_TEAMS_URL = teamsUrl;
+    }
+    if (webhookUrl) {
+        if (!/^https?:\/\/\S+$/i.test(webhookUrl) || webhookUrl.length > 1000) return res.status(400).json({ error: 'Adresa webhooku musí začínat http:// nebo https://.' });
+        zmeny.OZNAMENI_WEBHOOK_URL = webhookUrl;
+    }
+    if (jednoRadkove(b.webhookTajemstvi) && b.webhookTajemstvi.trim()) zmeny.OZNAMENI_WEBHOOK_TAJEMSTVI = b.webhookTajemstvi.trim().slice(0, 200);
+    if (b.smazatTajemstvi === true) zmeny.OZNAMENI_WEBHOOK_TAJEMSTVI = '';
+    if (kanal === 'teams' && !(zmeny.OZNAMENI_TEAMS_URL || CONFIG.OZNAMENI.teamsUrl)) return res.status(400).json({ error: 'Zadejte adresu příchozího webhooku Microsoft Teams.' });
+    if (kanal === 'webhook' && !(zmeny.OZNAMENI_WEBHOOK_URL || CONFIG.OZNAMENI.webhookUrl)) return res.status(400).json({ error: 'Zadejte adresu webhooku.' });
+    try { zapisDoKonfigurace(zmeny); }
+    catch (e) { return res.status(500).json({ error: 'Nastavení se nepodařilo uložit – konfigurační soubor není zapisovatelný.' }); }
+    CONFIG.OZNAMENI.kanal = kanal;
+    if (zmeny.OZNAMENI_TEAMS_URL !== undefined) CONFIG.OZNAMENI.teamsUrl = zmeny.OZNAMENI_TEAMS_URL;
+    if (zmeny.OZNAMENI_WEBHOOK_URL !== undefined) CONFIG.OZNAMENI.webhookUrl = zmeny.OZNAMENI_WEBHOOK_URL;
+    if (zmeny.OZNAMENI_WEBHOOK_TAJEMSTVI !== undefined) CONFIG.OZNAMENI.webhookTajemstvi = zmeny.OZNAMENI_WEBHOOK_TAJEMSTVI;
+    console.log('sprava: nastaveni oznameni zmeneno (' + kanal + ')');
+    res.json({ success: true });
+});
+
+app.post('/api/admin/oznameni-test', express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const kanal = CONFIG.OZNAMENI.kanal;
+    const text = 'GuestBook: testovací oznámení ze správy návštěv. Pokud tuto zprávu vidíte, oznámení fungují.';
+    try {
+        let odpoved;
+        if (kanal === 'teams' && CONFIG.OZNAMENI.teamsUrl) odpoved = await posliTeams(text);
+        else if (kanal === 'webhook' && CONFIG.OZNAMENI.webhookUrl) odpoved = await posliPodepsanyWebhook(text);
+        else return res.status(400).json({ error: 'Oznámení jsou vypnutá. Nejdřív vyberte a uložte kanál.' });
+        if (odpoved && !odpoved.ok) return res.status(502).json({ error: 'Cílová služba zprávu odmítla (HTTP ' + odpoved.status + '). Zkontrolujte adresu.' });
+        res.json({ success: true });
+    } catch (e) {
+        const kod = e && e.cause && e.cause.code;
+        const duvod = e.name === 'AbortError' ? 'cílový server neodpověděl včas'
+            : kod === 'ECONNREFUSED' ? 'cílový server odmítl spojení'
+            : kod === 'ENOTFOUND' ? 'adresu serveru se nepodařilo najít'
+            : 'cílový server není dostupný';
+        res.status(502).json({ error: 'Oznámení se nepodařilo doručit – ' + duvod + '.' });
+    }
+});
+
+app.post('/api/admin/nastaveni-ip', express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const vstup = Array.isArray(req.body.seznam) ? req.body.seznam : String(req.body.seznam || '').split(/[\s,;]+/);
+    const seznam = [...new Set(vstup.map(s => String(s).trim()).filter(Boolean))];
+    const ipv4 = /^(\d{1,3}|\*)(\.(\d{1,3}|\*)){3}$/;
+    const ipv6 = /^[0-9a-f:]{2,39}$/i;
+    const spatne = seznam.filter(s => !(ipv4.test(s) && s.split('.').every(c => c === '*' || Number(c) <= 255)) && !(ipv6.test(s) && s.includes(':')));
+    if (spatne.length) return res.status(400).json({ error: 'Neplatná adresa: ' + spatne.slice(0, 3).join(', ') + '. Použijte např. 192.168.1.20 nebo 192.168.1.*.' });
+    if (seznam.length > 100) return res.status(400).json({ error: 'Seznam je příliš dlouhý (nejvýše 100 položek).' });
+    const puvodni = ENV.ADMIN_POVOLENE_IP;
+    ENV.ADMIN_POVOLENE_IP = seznam.join(',');
+    const zustanePristup = jeIpPovolena(req.ip);
+    ENV.ADMIN_POVOLENE_IP = puvodni;
+    if (!zustanePristup) {
+        return res.status(400).json({ error: 'Vaše adresa ' + String(req.ip || '').replace(/^::ffff:/, '') + ' by ztratila přístup ke správě. Přidejte ji prosím do seznamu.' });
+    }
+    try { zapisDoKonfigurace({ ADMIN_POVOLENE_IP: seznam.join(',') }); }
+    catch (e) { return res.status(500).json({ error: 'Nastavení se nepodařilo uložit – konfigurační soubor není zapisovatelný.' }); }
+    console.log('sprava: povolene IP zmeneny (' + (seznam.length || 'bez omezeni') + ')');
+    res.json({ success: true, povoleneIp: seznam });
+});
+
+app.post('/api/admin/odhlasit', (req, res) => {
+    const t = req.headers['x-admin-token'];
+    if (t) adminTokeny.delete(String(t));
+    res.json({ success: true });
+});
+
 async function exportMssql(req, res) {
     try {
         console.log('Spouštím export dat (MSSQL)...');
         const p = await mssqlSpojeni();
-        let sql = `-- LINTECH Export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
+        let sql = `-- GuestBook – export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
 
         for (const t of seznamPovolenychTabulek()) {
             let popis;
@@ -1309,7 +1889,7 @@ async function exportMssql(req, res) {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
-        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
+        res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
         res.send(sql);
         console.log('Export dat hotov');
     } catch (e) {
@@ -1323,7 +1903,7 @@ app.get('/api/export-db', rateLimit(5), async (req, res) => {
     try {
         console.log('Spouštím export databáze...');
         const conn = await pool.getConnection();
-        let sql = `-- LINTECH Export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
+        let sql = `-- GuestBook – export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
         sql += `USE \`${CONFIG.DB.database}\`;\n\nSET NAMES utf8mb4;\nSET time_zone = '+00:00';\n\n`;
 
         const [tables] = await conn.execute(`SHOW TABLES`);
@@ -1359,7 +1939,7 @@ app.get('/api/export-db', rateLimit(5), async (req, res) => {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
-        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
+        res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
         res.send(sql);
         console.log('Export hotov');
     } catch (e) {
