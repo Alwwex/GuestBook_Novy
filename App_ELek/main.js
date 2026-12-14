@@ -199,9 +199,13 @@ function vytvorKiosek() {
 
 function vytvorPruvodce() {
     const okno = new BrowserWindow({
-        width: 1000,
-        height: 740,
+        width: 1200,
+        height: 800,
+        minWidth: 960,
+        minHeight: 640,
         autoHideMenuBar: true,
+        backgroundColor: '#F4F6F9',
+        title: 'Průvodce instalací – GuestBook',
         webPreferences: {
             nodeIntegration: true,
             contextIsolation: false,
@@ -395,24 +399,49 @@ function zastavServer() {
     serverProces = null;
 }
 
+function ikonaKrizek() {
+    const { nativeImage } = require('electron');
+    const R = 36, buf = Buffer.alloc(R * R * 4);
+    const [cr, cg, cb] = TEMA.hexNaRgb(TEMA.efektivniBarvy(ctiTheme()).akcent);
+    const bod = (x, y) => { const i = (y * R + x) * 4; buf[i] = cb; buf[i + 1] = cg; buf[i + 2] = cr; buf[i + 3] = 255; };
+    const stred = R / 2, tl = 2, mezera = 4;
+    for (let p = 2; p < R - 2; p++) {
+        if (Math.abs(p - stred + 0.5) < mezera) continue;
+        for (let w = -tl; w < tl; w++) { bod(p, Math.floor(stred) + w); bod(Math.floor(stred) + w, p); }
+    }
+    return nativeImage.createFromBitmap(buf, { width: R, height: R, scaleFactor: 2 });
+}
+
 function trayIkona() {
     const { nativeImage } = require('electron');
     const t = ctiTheme();
     const kandidati = [];
     if (t.logo && /\.(png|jpe?g)$/i.test(t.logo)) kandidati.push(t.logo);
     kandidati.push(
-        path.join(SLOZKA_APLIKACE, 'www', 'ikona.png'),
-        path.join(SLOZKA_APLIKACE, 'www', 'logo-lintech-dark.png')
+        path.join(SLOZKA_APLIKACE, 'build', 'ikona.png'),
+        path.join(SLOZKA_APLIKACE, 'www', 'ikona.png')
     );
     for (const cesta of kandidati) {
         try {
             if (!fs.existsSync(cesta)) continue;
             const obrazek = nativeImage.createFromPath(cesta);
             if (obrazek.isEmpty()) continue;
-            return obrazek.resize({ width: 22 });
+            const { width, height } = obrazek.getSize();
+            if (cesta === t.logo && width / height > 1.6) continue;
+            return obrazek.resize(width >= height ? { width: 22, quality: 'best' } : { height: 22, quality: 'best' });
         } catch (e) {}
     }
-    return null;
+    try { return ikonaKrizek(); } catch (e) { return null; }
+}
+
+function obnovTrayIkonu() {
+    try {
+        if (!tray || (tray.isDestroyed && tray.isDestroyed())) return;
+        const ikona = trayIkona();
+        if (ikona) tray.setImage(ikona);
+        const nazev = ctiTheme().companyName || 'GuestBook';
+        tray.setToolTip(nazev === 'GuestBook' ? 'GuestBook' : nazev + ' – GuestBook');
+    } catch (e) {}
 }
 
 function trayMenu() {
@@ -444,41 +473,48 @@ function vytvorTray() {
         tray = new Tray(ikona);
     } catch (e) { return; }
     const nazev = ctiTheme().companyName || 'GuestBook';
-    tray.setToolTip(nazev + ' – GuestBook');
+    tray.setToolTip(nazev === 'GuestBook' ? 'GuestBook' : nazev + ' – GuestBook');
     tray.setContextMenu(trayMenu());
 }
 
-function stahniText(url, limit = 400000) {
+const TEMA = require(path.join(__dirname, 'www', 'tema.js'));
+const UA_PROHLIZEC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+
+function stahniText(url, limit = 400000, presmerovani = 0) {
     return new Promise((resolve, reject) => {
+        if (presmerovani > 5) return reject(new Error('Příliš mnoho přesměrování.'));
         const klient = url.startsWith('https') ? https : http;
-        const req = klient.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0 (Kiosek setup)' } }, res => {
+        const req = klient.get(url, { timeout: 8000, headers: { 'User-Agent': UA_PROHLIZEC, 'Accept-Language': 'cs,en;q=0.8' } }, res => {
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                 const dalsi = new URL(res.headers.location, url).href;
                 res.resume();
-                return stahniText(dalsi, limit).then(resolve, reject);
+                return stahniText(dalsi, limit, presmerovani + 1).then(resolve, reject);
             }
+            if (res.statusCode >= 400) { res.resume(); return reject(new Error('Web odpověděl chybou ' + res.statusCode + '.')); }
             let data = '';
             res.setEncoding('utf-8');
             res.on('data', ch => { data += ch; if (data.length > limit) { req.destroy(); resolve(data); } });
             res.on('end', () => resolve(data));
         });
-        req.on('timeout', () => { req.destroy(); reject(new Error('Časový limit vypršel.')); });
-        req.on('error', reject);
+        req.on('timeout', () => { req.destroy(); reject(new Error('Web neodpověděl včas.')); });
+        req.on('error', er => reject(new Error(er.code === 'ENOTFOUND' ? 'Adresa webu neexistuje nebo není dostupná.' : er.message)));
     });
 }
 
-function stahniBuffer(url) {
+function stahniBuffer(url, presmerovani = 0) {
     return new Promise((resolve, reject) => {
+        if (presmerovani > 5) return reject(new Error('Příliš mnoho přesměrování.'));
         const klient = url.startsWith('https') ? https : http;
-        const req = klient.get(url, { timeout: 10000, headers: { 'User-Agent': 'Mozilla/5.0 (Kiosek setup)' } }, res => {
+        const req = klient.get(url, { timeout: 10000, headers: { 'User-Agent': UA_PROHLIZEC } }, res => {
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                 const dalsi = new URL(res.headers.location, url).href;
                 res.resume();
-                return stahniBuffer(dalsi).then(resolve, reject);
+                return stahniBuffer(dalsi, presmerovani + 1).then(resolve, reject);
             }
             if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
             const kusy = [];
-            res.on('data', ch => kusy.push(ch));
+            let delka = 0;
+            res.on('data', ch => { kusy.push(ch); delka += ch.length; if (delka > 6 * 1024 * 1024) req.destroy(); });
             res.on('end', () => resolve({ buffer: Buffer.concat(kusy), contentType: res.headers['content-type'] || '' }));
         });
         req.on('timeout', () => { req.destroy(); reject(new Error('Časový limit vypršel.')); });
@@ -486,131 +522,166 @@ function stahniBuffer(url) {
     });
 }
 
-function najdiBarvyZCss(html, css) {
+const RAMCOVE_BARVY = new Set(['#007bff', '#0d6efd', '#6c757d', '#28a745', '#198754', '#dc3545', '#ffc107', '#17a2b8', '#0dcaf0', '#6610f2', '#6f42c1', '#e83e8c', '#d63384', '#fd7e14', '#20c997', '#2271b1', '#0073aa', '#00a0d2', '#3858e9', '#1e73be', '#32373c', '#cf2e2e', '#ff6900', '#fcb900', '#7bdcb5', '#00d084', '#8ed1fc', '#0693e3', '#abb8c3', '#eb144c', '#f78da7', '#9b51e0']);
+
+function barvyZCss(html, css) {
     const text = html + '\n' + css;
+    const vysledek = { themeColor: null, promenne: [], caste: [] };
+    let m = html.match(/<meta[^>]+name=["']theme-color["'][^>]*content=["']([^"']+)["']/i)
+        || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*name=["']theme-color["']/i);
+    if (m && TEMA.jeHex(m[1])) vysledek.themeColor = TEMA.normalizujHex(m[1]);
+    const reProm = /--([\w-]*(?:primary|brand|main|accent|secondary|highlight)[\w-]*)\s*:\s*(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b)/gi;
+    while ((m = reProm.exec(text)) !== null) {
+        const hex = TEMA.normalizujHex(m[2]);
+        if (!hex || RAMCOVE_BARVY.has(hex) || TEMA.hexNaLch(hex)[1] < 18) continue;
+        if (!vysledek.promenne.some(p => p.nazev === m[1].toLowerCase())) vysledek.promenne.push({ nazev: m[1].toLowerCase(), hex });
+    }
     const pocty = new Map();
-    const re = /#([0-9a-fA-F]{6})\b/g;
-    let m;
-    while ((m = re.exec(text)) !== null) {
-        const hex = '#' + m[1].toLowerCase();
+    const reHex = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
+    while ((m = reHex.exec(text)) !== null) {
+        const hex = TEMA.normalizujHex(m[0]);
+        if (hex) pocty.set(hex, (pocty.get(hex) || 0) + 1);
+    }
+    const reRgb = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(?:1|1\.0|0?\.9\d*))?\s*\)/g;
+    while ((m = reRgb.exec(text)) !== null) {
+        const hex = TEMA.rgbNaHex([+m[1], +m[2], +m[3]]);
         pocty.set(hex, (pocty.get(hex) || 0) + 1);
     }
-    const naRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-    const sytost = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
-    const jas = ([r, g, b]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    const kandidati = [...pocty.entries()]
-        .map(([hex, n]) => { const rgb = naRgb(hex); return { hex, n, s: sytost(rgb), j: jas(rgb), rgb }; })
-        .filter(k => k.s > 0.25 && k.j > 0.08 && k.j < 0.92)
-        .sort((a, b) => b.n - a.n);
-    let primarni = kandidati.length ? (kandidati.find(k => k.j < 0.5) || kandidati[0]).hex : '#00205B';
-    let akcent = kandidati.map(k => k.hex).find(h => h !== primarni) || '#EE2737';
-    return { primarni, akcent };
+    vysledek.caste = [...pocty.entries()]
+        .map(([hex, n]) => { const [L, C] = TEMA.hexNaLch(hex); return { hex, n, L, C }; })
+        .filter(k => k.C >= 18 && k.L > 12 && k.L < 90 && !RAMCOVE_BARVY.has(k.hex))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 8);
+    return vysledek;
 }
 
-function najdiLogo(html, zakladUrl) {
-    const vzory = [
-        /property=["']og:image["'][^>]*content=["']([^"']+)["']/i,
-        /content=["']([^"']+)["'][^>]*property=["']og:image["']/i,
-        /rel=["'](?:icon|apple-touch-icon)["'][^>]*href=["']([^"']+)["']/i,
-        /<img[^>]*(?:class|id|alt)=["'][^"']*logo[^"']*["'][^>]*src=["']([^"']+)["']/i,
-        /<img[^>]*src=["']([^"']*logo[^"']*)["']/i
-    ];
-    for (const re of vzory) {
-        const m = html.match(re);
-        if (m) { try { return new URL(m[1], zakladUrl).href; } catch (e) {} }
+function najdiLoga(html, zakladUrl) {
+    const kandidati = [];
+    const pridej = (typ, hodnota, vaha) => {
+        if (!hodnota) return;
+        if (typ === 'url') {
+            try { hodnota = new URL(hodnota.replace(/&amp;/g, '&'), zakladUrl).href; } catch (e) { return; }
+            if (/^data:/i.test(hodnota) && !/^data:image\//i.test(hodnota)) return;
+        }
+        if (kandidati.some(k => k.hodnota === hodnota)) return;
+        kandidati.push({ typ, hodnota, vaha });
+    };
+    const hlavicka = (html.match(/<header[\s\S]{0,60000}?<\/header>/i) || [''])[0];
+    const obrazky = (zdroj, vaha) => {
+        const re = /<img\b[^>]*>/gi;
+        let m;
+        while ((m = re.exec(zdroj)) !== null) {
+            const tag = m[0];
+            const src = (tag.match(/\ssrc=["']([^"']+)["']/i) || [])[1] || (tag.match(/\sdata-src=["']([^"']+)["']/i) || [])[1];
+            if (!src) continue;
+            const logoVeJmene = /logo/i.test(tag);
+            if (logoVeJmene) pridej('url', src, vaha + 3);
+            else if (vaha >= 5) pridej('url', src, vaha - 2);
+        }
+    };
+    obrazky(hlavicka, 6);
+    obrazky(html, 3);
+    const reSvg = /<svg\b[\s\S]{0,40000}?<\/svg>/gi;
+    let m;
+    while ((m = reSvg.exec(hlavicka || html)) !== null) {
+        const svg = m[0];
+        const pred = (hlavicka || html).slice(Math.max(0, m.index - 300), m.index);
+        if (/logo/i.test(svg.slice(0, 400)) || /logo/i.test(pred)) { pridej('svg', svg, 7); break; }
     }
-    return null;
+    const meta = [
+        [/rel=["']apple-touch-icon(?:-precomposed)?["'][^>]*href=["']([^"']+)["']/i, 2.5],
+        [/href=["']([^"']+)["'][^>]*rel=["']apple-touch-icon(?:-precomposed)?["']/i, 2.5],
+        [/rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+\.(?:svg|png)[^"']*)["']/i, 2],
+        [/property=["']og:logo["'][^>]*content=["']([^"']+)["']/i, 5],
+        [/property=["']og:image["'][^>]*content=["']([^"']+)["']/i, 1],
+        [/content=["']([^"']+)["'][^>]*property=["']og:image["']/i, 1]
+    ];
+    for (const [re, vaha] of meta) { const x = html.match(re); if (x) pridej('url', x[1], vaha); }
+    return kandidati.sort((a, b) => b.vaha - a.vaha).slice(0, 5);
+}
+
+function dekodujEntity(text) {
+    const pojmenovane = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    return String(text || '')
+        .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+        .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(Number(d)))
+        .replace(/&([a-z]+);/gi, (m, k) => pojmenovane[k.toLowerCase()] !== undefined ? pojmenovane[k.toLowerCase()] : m);
 }
 
 function najdiNazevFirmy(html) {
     let m = html.match(/property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i);
-    if (m) return m[1].trim();
+    if (m) return dekodujEntity(m[1]).trim().slice(0, 120);
     m = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    if (m) return m[1].split(/[|\-–—·]/)[0].trim();
+    if (m) return dekodujEntity(m[1]).split(/[|\-–—·]/)[0].trim().slice(0, 120);
     return '';
 }
 
 function jeFontNazev(v) {
-    return typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9 \-]{1,38}$/.test(v.trim())
-        && !/^(sans-serif|serif|monospace|inherit|initial|unset|system-ui|arial|helvetica)$/i.test(v.trim());
+    return TEMA.jePlatnyNazevPisma(v)
+        && !/^(sans-serif|serif|monospace|inherit|initial|unset|system-ui|arial|helvetica|-apple-system|blinkmacsystemfont)$/i.test(v.trim());
 }
 
-function hexNaHsl(hex) {
-    const m = String(hex).replace('#', '');
-    const r = parseInt(m.slice(0, 2), 16) / 255;
-    const g = parseInt(m.slice(2, 4), 16) / 255;
-    const b = parseInt(m.slice(4, 6), 16) / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    if (max === min) return { h: 0, s: 0, l };
-    const d = max - min;
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h;
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    else if (max === g) h = ((b - r) / d + 2) / 6;
-    else h = ((r - g) / d + 4) / 6;
-    return { h: h * 360, s, l };
+function pixelyObrazku(dataUrl, max = 180) {
+    return new Promise(resolve => {
+        let okno;
+        try {
+            okno = new BrowserWindow({
+                show: false, width: 240, height: 240,
+                webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+            });
+        } catch (e) { return resolve(null); }
+        let hotovo = false;
+        const konec = v => {
+            if (hotovo) return;
+            hotovo = true;
+            clearTimeout(pojistka);
+            try { okno.destroy(); } catch (e) {}
+            resolve(v);
+        };
+        const pojistka = setTimeout(() => konec(null), 9000);
+        const kod = '(' + TEMA.pixelyZDataUrl.toString() + ')(' + JSON.stringify(dataUrl) + ', document, ' + Number(max) + ')'
+            + '.then(r => r && { sirka: r.sirka, vyska: r.vyska, data: Array.from(r.data) })';
+        okno.loadURL('about:blank')
+            .then(() => okno.webContents.executeJavaScript(kod))
+            .then(r => konec(r && r.data ? { sirka: r.sirka, vyska: r.vyska, data: Uint8ClampedArray.from(r.data) } : null))
+            .catch(() => konec(null));
+    });
 }
 
-function hslNaHex(h, s, l) {
-    h = ((h % 360) + 360) % 360 / 360;
-    const f = (p, q, t) => {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        if (t < 1 / 6) return p + (q - p) * 6 * t;
-        if (t < 1 / 2) return q;
-        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-        return p;
-    };
-    let r, g, b;
-    if (s === 0) { r = g = b = l; }
-    else {
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3);
+function pixelyZNativeImage(obraz, sirka = 200) {
+    try {
+        if (!obraz || obraz.isEmpty()) return null;
+        const maly = obraz.getSize().width > sirka ? obraz.resize({ width: sirka, quality: 'good' }) : obraz;
+        const { width, height } = maly.getSize();
+        const bgra = maly.toBitmap();
+        const rgba = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height * 4; i += 4) {
+            rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = bgra[i + 3];
+        }
+        return { sirka: width, vyska: height, data: rgba };
+    } catch (e) { return null; }
+}
+
+async function analyzaLoga(dataUrl) {
+    let px = await pixelyObrazku(dataUrl);
+    if (!px && /^data:image\/(png|jpe?g)/i.test(dataUrl)) {
+        const { nativeImage } = require('electron');
+        px = pixelyZNativeImage(nativeImage.createFromDataURL(dataUrl), 180);
     }
-    const x = v => Math.round(v * 255).toString(16).padStart(2, '0');
-    return '#' + x(r) + x(g) + x(b);
+    if (!px) return null;
+    return TEMA.analyzujPixely(px.data, px.sirka, px.vyska);
 }
 
-function upravPaletu(p) {
-    let prim = hexNaHsl(p.primarni);
-    if (prim.l > 0.42) prim = { h: prim.h, s: Math.min(prim.s, 0.85), l: 0.24 };
-    else if (prim.l < 0.08) prim = { h: prim.h, s: prim.s, l: 0.15 };
-    if (prim.s > 0.9) prim.s = 0.85;
-    p.primarni = hslNaHex(prim.h, prim.s, prim.l);
-
-    let ak = hexNaHsl(p.akcent);
-    if (ak.l > 0.62) ak.l = 0.5;
-    if (ak.l < 0.28) ak.l = 0.42;
-    ak.s = Math.min(ak.s, 0.88);
-    if (ak.s < 0.35) ak.s = 0.55;
-    if (ak.h >= 60 && ak.h <= 200) {
-        ak.s = Math.min(ak.s, 0.62);
-        ak.l = Math.min(Math.max(ak.l, 0.34), 0.46);
-    }
-    p.akcent = hslNaHex(ak.h, ak.s, ak.l);
-
-    const poz = jeHex(p.pozadi) ? hexNaHsl(p.pozadi) : null;
-    if (!poz || poz.l < 0.93 || poz.s > 0.2) p.pozadi = '#f4f6f9';
-
-    if (!jeHex(p.text) || hexNaHsl(p.text).l > 0.45) p.text = '#454142';
-    return p;
-}
-
-function odvozenePalety(primarni) {
-    const h = hexNaHsl(primarni).h;
-    return [
-        upravPaletu({ nazev: 'Decentní', primarni, akcent: hslNaHex(h, 0.45, 0.46), pozadi: '#f5f6f8', text: '#454142' }),
-        upravPaletu({ nazev: 'S teplým akcentem', primarni, akcent: hslNaHex(16, 0.75, 0.5), pozadi: '#f7f5f2', text: '#454142' })
-    ];
+async function paletaZLoga(dataUrl) {
+    const an = await analyzaLoga(dataUrl);
+    return an ? TEMA.vysledekZAnalyzy(an) : null;
 }
 
 function screenshotWebu(url) {
     return new Promise((resolve) => {
         let hotovo = false;
         const okno = new BrowserWindow({
-            width: 1280, height: 950, show: false,
+            width: 1280, height: 900, show: false,
             webPreferences: {
                 offscreen: true,
                 sandbox: true,
@@ -619,6 +690,8 @@ function screenshotWebu(url) {
                 backgroundThrottling: false
             }
         });
+        try { okno.webContents.setUserAgent(UA_PROHLIZEC); } catch (e) {}
+        try { okno.webContents.setAudioMuted(true); } catch (e) {}
         const konec = (img) => {
             if (hotovo) return;
             hotovo = true;
@@ -635,64 +708,6 @@ function screenshotWebu(url) {
     });
 }
 
-function paletyZeSnimku(obraz) {
-    try {
-        const maly = obraz.resize({ width: 200 });
-        const { width, height } = maly.getSize();
-        const buf = maly.toBitmap(); 
-        const kose = new Map();
-        for (let i = 0; i < width * height; i++) {
-            const b = buf[i * 4] / 255, g = buf[i * 4 + 1] / 255, r = buf[i * 4 + 2] / 255;
-            const max = Math.max(r, g, b), min = Math.min(r, g, b);
-            const l = (max + min) / 2;
-            const d = max - min;
-            const s = l > 0.5 ? (d / (2 - max - min) || 0) : (d / (max + min) || 0);
-            if (l < 0.08 || l > 0.92 || s < 0.22) continue;
-            let h;
-            if (d === 0) h = 0;
-            else if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-            else if (max === g) h = ((b - r) / d + 2) / 6;
-            else h = ((r - g) / d + 4) / 6;
-            const kos = Math.round(h * 24) % 24;
-            const z = kose.get(kos) || { pocet: 0, hx: 0, hy: 0, s: 0, l: 0 };
-            const uhel = h * 2 * Math.PI;
-            z.pocet++; z.hx += Math.cos(uhel); z.hy += Math.sin(uhel); z.s += s; z.l += l;
-            kose.set(kos, z);
-        }
-        const barvy = [...kose.values()]
-            .filter(z => z.pocet >= 6)
-            .map(z => {
-                let h = Math.atan2(z.hy, z.hx) / (2 * Math.PI) * 360;
-                if (h < 0) h += 360;
-                return { pocet: z.pocet, h, s: z.s / z.pocet, l: z.l / z.pocet };
-            })
-            .sort((a, b) => b.pocet - a.pocet);
-        if (!barvy.length) return [];
-
-        const palety = [];
-        const hlavni = barvy[0];
-        const jina = barvy.slice(1).find(z => {
-            const rozdil = Math.abs(z.h - hlavni.h);
-            const kruh = Math.min(rozdil, 360 - rozdil);
-            return kruh > 35;
-        });
-        const akcentH = jina ? jina.h : (hlavni.h + 175) % 360;
-        const akcentS = jina ? jina.s : 0.7;
-
-        palety.push(upravPaletu({ nazev: 'Podle webu', primarni: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.5), 0.26), akcent: hslNaHex(akcentH, Math.max(akcentS, 0.55), 0.5), pozadi: '#f5f6f9', text: '#454142' }));
-        palety.push(upravPaletu({ nazev: 'Sladěná', primarni: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.5), 0.24), akcent: hslNaHex((hlavni.h + 20) % 360, 0.68, 0.5), pozadi: '#f6f7f9', text: '#454142' }));
-        if (barvy[1] && Math.min(Math.abs(barvy[1].h - hlavni.h), 360 - Math.abs(barvy[1].h - hlavni.h)) > 35) {
-            palety.push(upravPaletu({ nazev: 'Alternativa', primarni: hslNaHex(barvy[1].h, Math.max(barvy[1].s, 0.5), 0.26), akcent: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.55), 0.5), pozadi: '#f5f6f9', text: '#454142' }));
-        }
-        return palety;
-    } catch (e) { return []; }
-}
-
-function dominantniBarvyZeSnimku(obraz) {
-    const p = paletyZeSnimku(obraz);
-    return p.length ? { primarni: p[0].primarni, akcent: p[0].akcent } : null;
-}
-
 function najdiFontZCss(html, css) {
     const text = html + '\n' + css;
     let m = text.match(/fonts\.googleapis\.com\/css2?\?[^"')]*family=([^&:"')]+)/i);
@@ -705,14 +720,99 @@ function najdiFontZCss(html, css) {
     while ((m = re.exec(text)) !== null) {
         const prvni = m[1].split(',')[0].trim().replace(/^["']|["']$/g, '');
         if (!jeFontNazev(prvni)) continue;
-        if (/^(Segoe UI|Times|Georgia|Verdana|Tahoma)$/i.test(prvni)) continue;
+        if (/^(Segoe UI|Times|Times New Roman|Georgia|Verdana|Tahoma|var\(.*)$/i.test(prvni)) continue;
+        if (/icon|awesome|glyph|material symbols|dashicons|swiper|slick/i.test(prvni)) continue;
         pocty.set(prvni, (pocty.get(prvni) || 0) + 1);
     }
     const top = [...pocty.entries()].sort((a, b) => b[1] - a[1])[0];
     return top ? top[0] : null;
 }
 
-function jeHex(v) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim()); }
+function jeHex(v) { return TEMA.jeHex(v); }
+
+function priponaObrazku(contentType, url, buffer) {
+    const zUrl = (String(url).split('?')[0].match(/\.(png|jpg|jpeg|svg|webp|ico)$/i) || [null, ''])[1].toLowerCase();
+    if (zUrl) return zUrl === 'jpeg' ? 'jpg' : zUrl;
+    if (/svg/i.test(contentType)) return 'svg';
+    if (/jpe?g/i.test(contentType)) return 'jpg';
+    if (/webp/i.test(contentType)) return 'webp';
+    if (/icon/i.test(contentType)) return 'ico';
+    if (buffer && buffer.slice(0, 200).toString('utf-8').includes('<svg')) return 'svg';
+    return 'png';
+}
+
+function mimeObrazku(pripona) {
+    return { svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', ico: 'image/x-icon' }[pripona] || 'image/png';
+}
+
+function ulozKopiiLoga(zdroj) {
+    let buffer, pripona;
+    if (zdroj.dataUrl) {
+        const m = String(zdroj.dataUrl).match(/^data:image\/(png|jpeg|jpg|svg\+xml|webp|x-icon|vnd\.microsoft\.icon);base64,(.+)$/);
+        if (!m) throw new Error('Tento soubor není podporovaný obrázek. Použijte PNG, JPG, SVG nebo WebP.');
+        pripona = m[1] === 'svg+xml' ? 'svg' : m[1] === 'jpeg' ? 'jpg' : /icon/.test(m[1]) ? 'ico' : m[1];
+        buffer = Buffer.from(m[2], 'base64');
+    } else {
+        const src = String(zdroj.cesta || '');
+        pripona = path.extname(src).slice(1).toLowerCase().replace('jpeg', 'jpg');
+        if (!['png', 'jpg', 'svg', 'webp', 'ico'].includes(pripona)) throw new Error('Tento soubor není podporovaný obrázek. Použijte PNG, JPG, SVG nebo WebP.');
+        if (path.dirname(path.resolve(src)) === path.resolve(KONFIG_DIR)) return src;
+        buffer = fs.readFileSync(src);
+    }
+    if (buffer.length > 4 * 1024 * 1024) throw new Error('Logo je větší než 4 MB. Použijte menší soubor.');
+    const cil = path.join(KONFIG_DIR, 'logo-' + Date.now() + '.' + pripona);
+    fs.writeFileSync(cil, buffer);
+    return cil;
+}
+
+function uklidStaraLoga(t) {
+    try {
+        const pouzite = new Set([t.logo, t.tabletObrazek].filter(Boolean).map(p => path.resolve(p)));
+        for (const f of fs.readdirSync(KONFIG_DIR)) {
+            if (!/^logo-\d{10,}\.(png|jpg|svg|webp|ico)$/i.test(f)) continue;
+            const plna = path.join(KONFIG_DIR, f);
+            if (pouzite.has(path.resolve(plna))) continue;
+            if (Date.now() - fs.statSync(plna).mtimeMs < 10 * 60 * 1000) continue;
+            fs.rmSync(plna, { force: true });
+        }
+    } catch (e) {}
+}
+
+const pripravovanaPisma = new Set();
+async function pripravPismo(nazev) {
+    if (!TEMA.jePlatnyNazevPisma(nazev) || TEMA.jeLokalniPismo(nazev)) return false;
+    const slozka = path.join(KONFIG_DIR, 'pisma', TEMA.slugPisma(nazev));
+    const cssCesta = path.join(slozka, 'pismo.css');
+    if (fs.existsSync(cssCesta)) return true;
+    if (pripravovanaPisma.has(nazev)) return false;
+    pripravovanaPisma.add(nazev);
+    try {
+        for (const url of TEMA.googleUrlyPisma(nazev)) {
+            let css;
+            try { css = await stahniText(url, 300000); } catch (e) { continue; }
+            if (!/@font-face/.test(css)) continue;
+            const odkazy = [...new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]))];
+            if (!odkazy.length || odkazy.length > 40) continue;
+            fs.mkdirSync(slozka, { recursive: true });
+            const mapa = new Map();
+            let i = 0;
+            for (const u of odkazy) {
+                const { buffer } = await stahniBuffer(u);
+                const jmeno = 'p' + (i++) + path.extname(u.split('?')[0]);
+                fs.writeFileSync(path.join(slozka, jmeno), buffer);
+                mapa.set(u, jmeno);
+            }
+            css = css.replace(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g, (m, u) => 'url(' + mapa.get(u) + ')');
+            fs.writeFileSync(cssCesta + '.tmp', css, 'utf-8');
+            fs.renameSync(cssCesta + '.tmp', cssCesta);
+            return true;
+        }
+    } catch (e) {
+        console.warn('pismo ' + nazev + ' se nepodarilo ulozit pro offline provoz:', e.message);
+    } finally { pripravovanaPisma.delete(nazev); }
+    return false;
+}
+
 
 
 ipcMain.handle('cesty', () => ({
@@ -1190,70 +1290,156 @@ ipcMain.handle('logo-vyber-soubor', async () => {
     });
     if (r.canceled || !r.filePaths[0]) return null;
     const src = r.filePaths[0];
-    const ext = (path.extname(src) || '.png').toLowerCase();
-    const cil = path.join(KONFIG_DIR, 'logo-vlastni' + ext);
-    fs.copyFileSync(src, cil);
+    const cil = ulozKopiiLoga({ cesta: src });
     return { cesta: cil, nazev: path.basename(src), dataUrl: logoDataUrl(cil) };
 });
 
+ipcMain.handle('vzhled-z-loga', async (e, vstup) => {
+    const v = vstup || {};
+    let dataUrl = null, cesta = null;
+    if (typeof v.dataUrl === 'string' && /^data:image\/[\w.+-]+;base64,/.test(v.dataUrl)) dataUrl = v.dataUrl;
+    else if (typeof v.cesta === 'string' && v.cesta) {
+        cesta = v.cesta;
+        if (!fs.existsSync(cesta)) throw new Error('Soubor s logem nebyl nalezen.');
+        if (fs.statSync(cesta).size > 4 * 1024 * 1024) throw new Error('Logo je větší než 4 MB. Použijte menší soubor.');
+        dataUrl = logoDataUrl(cesta);
+    }
+    if (!dataUrl) throw new Error('Logo se nepodařilo načíst. Použijte PNG, JPG, SVG nebo WebP do 4 MB.');
+    const vysledek = await paletaZLoga(dataUrl);
+    if (!vysledek) throw new Error('Z obrázku se nepodařilo přečíst barvy. Zkuste PNG nebo SVG verzi loga.');
+    vysledek.logoNahled = dataUrl;
+    vysledek.zdrojBarev = 'logo';
+    if (v.prevzit) {
+        vysledek.logo = ulozKopiiLoga(cesta ? { cesta } : { dataUrl });
+        vysledek.nazev = cesta ? path.basename(cesta) : String(v.nazev || path.basename(vysledek.logo));
+    } else if (cesta) {
+        vysledek.logo = cesta;
+    }
+    return vysledek;
+});
+
 ipcMain.handle('vzhled-z-webu', async (e, cfg) => {
-    let url = String(cfg.url || '').trim();
+    let url = String((cfg && cfg.url) || '').trim();
     if (!url) throw new Error('Zadejte adresu webu firmy.');
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { url = new URL(url).href; } catch (er) { throw new Error('Tohle nevypadá jako adresa webu. Zkuste třeba www.firma.cz.'); }
 
     const html = await stahniText(url);
     const companyName = najdiNazevFirmy(html);
 
-    let logoCesta = null;
-    const logoUrl = najdiLogo(html, url);
-    if (logoUrl) {
-        try {
-            const { buffer, contentType } = await stahniBuffer(logoUrl);
-            let ext = (logoUrl.split('?')[0].match(/\.(png|jpg|jpeg|svg|webp|ico)$/i) || [null, ''])[1].toLowerCase();
-            if (!ext) ext = /svg/.test(contentType) ? 'svg' : /jpe?g/.test(contentType) ? 'jpg' : 'png';
-            logoCesta = path.join(KONFIG_DIR, 'logo-vlastni.' + ext);
-            fs.writeFileSync(logoCesta, buffer);
-        } catch (er) { }
-    }
-
     let css = '';
-    const cssOdkazy = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)].map(m => m[1]).slice(0, 2);
-    for (const odkaz of cssOdkazy) {
-        try { css += await stahniText(new URL(odkaz, url).href, 200000); } catch (er) {}
+    const cssOdkazy = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)].map(m => m[1])
+        .concat([...html.matchAll(/<link[^>]*href=["']([^"']+)["'][^>]*rel=["']stylesheet["']/gi)].map(m => m[1]))
+        .filter(o => !/fonts\.googleapis|font-awesome|fontawesome/i.test(o))
+        .slice(0, 3);
+    const inlineCss = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
+    const [cssSoubory, snimek] = await Promise.all([
+        Promise.all(cssOdkazy.map(o => stahniText(new URL(o.replace(/&amp;/g, '&'), url).href, 250000).catch(() => ''))),
+        screenshotWebu(url)
+    ]);
+    css = inlineCss + '\n' + cssSoubory.join('\n');
+
+    let logoCesta = null, logoNahled = null, logoVysledek = null;
+    for (const k of najdiLoga(html, url)) {
+        try {
+            let buffer, pripona;
+            if (k.typ === 'svg') {
+                let svg = k.hodnota;
+                if (!/xmlns=/.test(svg)) svg = svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+                buffer = Buffer.from(svg, 'utf-8');
+                pripona = 'svg';
+            } else if (/^data:image\//i.test(k.hodnota)) {
+                const m = k.hodnota.match(/^data:image\/([\w.+-]+);base64,(.+)$/);
+                if (!m) continue;
+                buffer = Buffer.from(m[2], 'base64');
+                pripona = m[1] === 'svg+xml' ? 'svg' : m[1] === 'jpeg' ? 'jpg' : m[1];
+            } else {
+                const r = await stahniBuffer(k.hodnota);
+                if (/text\/html/i.test(r.contentType)) continue;
+                buffer = r.buffer;
+                pripona = priponaObrazku(r.contentType, k.hodnota, buffer);
+            }
+            if (!buffer || buffer.length < 120 || buffer.length > 4 * 1024 * 1024) continue;
+            const dataUrl = 'data:' + mimeObrazku(pripona) + ';base64,' + buffer.toString('base64');
+            const an = await analyzaLoga(dataUrl);
+            if (!an || an.obsahPodil < 0.01) continue;
+            logoVysledek = { an, dataUrl };
+            logoCesta = ulozKopiiLoga({ dataUrl });
+            logoNahled = dataUrl;
+            break;
+        } catch (er) {}
     }
 
-    const snimek = await screenshotWebu(url);
-
-    let palety = [], font = null, zdrojBarev = 'css';
-
-    const zPixelu = snimek ? paletyZeSnimku(snimek) : [];
-    if (zPixelu.length) { palety.push(...zPixelu); zdrojBarev = 'snimek'; }
-
-    if (!palety.length) {
-        const bCss = najdiBarvyZCss(html, css);
-        palety.push(upravPaletu({ nazev: 'Barvy webu', primarni: bCss.primarni, akcent: bCss.akcent, pozadi: '#f4f6f9', text: '#454142' }));
+    const kandidati = [];
+    const svetleLogo = logoVysledek && TEMA.vysledekZAnalyzy(logoVysledek.an).upozorneni.some(u => u.kod === 'svetle-logo');
+    if (logoVysledek && !svetleLogo) {
+        const barevneLogo = logoVysledek.an.barvy.some(b => b.C >= 14 && b.podil >= 0.02);
+        for (const p of TEMA.navrhniPalety(logoVysledek.an)) kandidati.push({ ...p, zdroj: 'logo', skore: p.skore + (barevneLogo ? 0.45 : -0.25) });
     }
-    palety.push(odvozenePalety(palety[0].primarni)[0]);
-    const videne = new Set();
-    palety = palety.filter(p => {
-        const klic = p.primarni + p.akcent;
-        if (videne.has(klic)) return false;
-        videne.add(klic);
-        return true;
-    }).slice(0, 5);
-    const barvy = { primarni: palety[0].primarni, akcent: palety[0].akcent, pozadi: palety[0].pozadi, text: palety[0].text };
-    if (!font) font = najdiFontZCss(html, css);
 
-    return {
-        ...barvy,
+    const zCss = barvyZCss(html, css);
+    const snimekPx = snimek ? pixelyZNativeImage(snimek, 320) : null;
+    const anSnimek = snimekPx ? TEMA.analyzujPixely(snimekPx.data, snimekPx.sirka, snimekPx.vyska) : null;
+    const barvaSnimku = anSnimek && anSnimek.barvy.length ? anSnimek.barvy[0].hex : null;
+    const logoBarva = logoVysledek && logoVysledek.an.barvy.length ? logoVysledek.an.barvy[0].hex : null;
+
+    const promennaPrim = zCss.promenne.find(p => /primary|brand|main/.test(p.nazev));
+    const promennaAkc = zCss.promenne.find(p => /accent|secondary|highlight/.test(p.nazev) && (!promennaPrim || p.hex !== promennaPrim.hex));
+    const webPrimarni = zCss.themeColor && TEMA.hexNaLch(zCss.themeColor)[1] >= 14 ? zCss.themeColor
+        : promennaPrim ? promennaPrim.hex
+        : zCss.caste[0] ? zCss.caste[0].hex : null;
+    if (webPrimarni) {
+        const akc = (promennaAkc && promennaAkc.hex)
+            || (logoBarva && TEMA.deltaEHex(logoBarva, webPrimarni) > 20 ? logoBarva : null)
+            || (zCss.caste.find(c => TEMA.deltaEHex(c.hex, webPrimarni) > 25) || {}).hex
+            || TEMA.generovanyAkcent(webPrimarni);
+        const prim = TEMA.zajistiKontrast(webPrimarni, '#ffffff', TEMA.MIN_KONTRAST_PRIMARNI);
+        const ak = TEMA.zajistiKontrast(akc, '#ffffff', TEMA.MIN_KONTRAST_AKCENT);
+        kandidati.push({
+            nazev: zCss.themeColor ? 'Barva webu' : 'Barvy ze stylů webu',
+            popis: 'Hlavní barva, kterou web sám deklaruje',
+            primarni: prim, akcent: ak, pozadi: TEMA.papirZ(prim), text: TEMA.inkoustZ(prim),
+            upraveno: { primarni: TEMA.deltaEHex(prim, webPrimarni) > 1.5, akcent: TEMA.deltaEHex(ak, akc) > 1.5 },
+            zdroj: 'web',
+            skore: (zCss.themeColor || promennaPrim ? 1.2 : 0.8) - TEMA.deltaEHex(prim, webPrimarni) / 32
+        });
+    }
+    if (anSnimek && anSnimek.barvy.length) {
+        for (const p of TEMA.navrhniPalety(anSnimek).slice(0, 2)) {
+            kandidati.push({ ...p, nazev: p.nazev === 'Podle loga' ? 'Podle vzhledu webu' : p.nazev, popis: 'Barvy, které na webu převažují', zdroj: 'snimek', skore: p.skore - 0.1 });
+        }
+    }
+    if (logoVysledek && svetleLogo && !kandidati.length) {
+        for (const p of TEMA.navrhniPalety(logoVysledek.an)) kandidati.push({ ...p, zdroj: 'logo' });
+    }
+    if (!kandidati.length) {
+        throw new Error('Na webu jsme nenašli logo ani firemní barvy. Nahrajte prosím logo ručně.');
+    }
+
+    const palety = [];
+    for (const p of kandidati.sort((a, b) => b.skore - a.skore)) {
+        if (palety.some(u => TEMA.deltaEHex(u.primarni, p.primarni) < 7 && TEMA.deltaEHex(u.akcent, p.akcent) < 7)) continue;
+        const { skore, ...cista } = p;
+        palety.push(cista);
+        if (palety.length >= 6) break;
+    }
+    const prvni = palety[0];
+    const font = najdiFontZCss(html, css);
+    const vysledek = {
+        primarni: prvni.primarni, akcent: prvni.akcent, pozadi: prvni.pozadi, text: prvni.text,
         palety,
         font: font || null,
         logo: logoCesta,
-        logoNahled: logoDataUrl(logoCesta),
+        logoNahled,
         companyName,
         zdroj: url,
-        zdrojBarev,
+        zdrojBarev: prvni.zdroj,
+        barvaSnimku,
+        upozorneni: logoVysledek ? TEMA.vysledekZAnalyzy(logoVysledek.an).upozorneni : [{ kod: 'bez-loga', text: 'Logo se na webu nepodařilo najít – nahrajte ho prosím ručně.' }]
     };
+    vysledek.kontrast = TEMA.kontrastPalety(vysledek);
+    vysledek.paleta = TEMA.paletaProUlozeni(vysledek);
+    return vysledek;
 });
 
 ipcMain.handle('tablet-obrazek-vyber', async () => {
@@ -1292,6 +1478,7 @@ function posliVzhledNaServer() {
         verze: Number(t.verze) || 0,
         primarni: t.primarni, akcent: t.akcent, pozadi: t.pozadi, text: t.text,
         companyName: t.companyName, font: t.font || null,
+        zaobleni: t.zaobleni, automatickeBarvy: t.automatickeBarvy, zdrojBarev: t.zdrojBarev, slogan: t.slogan || '',
         tabletText1: t.tabletText1, tabletText2: t.tabletText2
     };
     try {
@@ -1326,6 +1513,12 @@ function prevezmiVzhled(data) {
         for (const k of ['primarni', 'akcent', 'pozadi', 'text']) if (hex(data[k])) t[k] = data[k];
         if (typeof data.companyName === 'string') t.companyName = data.companyName.slice(0, 120);
         if (typeof data.font === 'string' && data.font.length < 40) t.font = data.font;
+        if (data.font === null && 'font' in data) t.font = null;
+        if (Number.isFinite(Number(data.zaobleni)) && data.zaobleni !== null && data.zaobleni !== '') t.zaobleni = Math.max(0, Math.min(28, Math.round(Number(data.zaobleni))));
+        if (typeof data.automatickeBarvy === 'boolean') t.automatickeBarvy = data.automatickeBarvy;
+        if (typeof data.zdrojBarev === 'string') t.zdrojBarev = data.zdrojBarev.slice(0, 20);
+        if (typeof data.slogan === 'string') t.slogan = data.slogan.slice(0, 60);
+        if (TEMA.maBarvy(t)) t.paleta = TEMA.paletaProUlozeni(t);
         if (typeof data.tabletText1 === 'string') t.tabletText1 = data.tabletText1.slice(0, 80);
         if (typeof data.tabletText2 === 'string') t.tabletText2 = data.tabletText2.slice(0, 80);
         const ulozObrazek = (dataUrl, zaklad) => {
@@ -1385,13 +1578,42 @@ fs.watchFile(THEME_PATH, { interval: 2000 }, () => {
     } catch (e) {}
 });
 
+function pripravTemaKUlozeni(vstup) {
+    const t = { ...(vstup || {}) };
+    for (const k of ['primarni', 'akcent', 'pozadi', 'text']) {
+        if (t[k] === undefined) continue;
+        const hex = TEMA.normalizujHex(t[k]);
+        if (hex) t[k] = hex; else delete t[k];
+    }
+    if (t.zaobleni !== undefined && t.zaobleni !== null) {
+        const z = Number(t.zaobleni);
+        if (Number.isFinite(z)) t.zaobleni = Math.max(0, Math.min(28, Math.round(z))); else delete t.zaobleni;
+    }
+    if (t.font !== undefined && t.font !== null && !TEMA.jePlatnyNazevPisma(t.font)) t.font = null;
+    if (typeof t.companyName === 'string') t.companyName = t.companyName.trim().slice(0, 120);
+    if (typeof t.slogan === 'string') t.slogan = t.slogan.trim().slice(0, 60);
+    if (TEMA.maBarvy(t)) t.paleta = TEMA.paletaProUlozeni(t); else delete t.paleta;
+    return t;
+}
+
 ipcMain.handle('vzhled-uloz', (e, vzhled) => {
-    vzhled.verze = Date.now();
-    posledniVzhledVerze = vzhled.verze;
-    fs.writeFileSync(THEME_PATH, JSON.stringify(vzhled, null, 2), 'utf-8');
+    const t = pripravTemaKUlozeni(vzhled);
+    t.verze = Date.now();
+    posledniVzhledVerze = t.verze;
+    fs.writeFileSync(THEME_PATH + '.tmp', JSON.stringify(t, null, 2), 'utf-8');
+    fs.renameSync(THEME_PATH + '.tmp', THEME_PATH);
+    uklidStaraLoga(t);
+    if (t.font) pripravPismo(t.font);
     posliVzhledNaServer();
+    obnovTrayIkonu();
     return THEME_PATH;
 });
+
+ipcMain.handle('vzhled-vychozi', () => ({ ...TEMA.VYCHOZI, paleta: TEMA.paletaProUlozeni({}) }));
+
+ipcMain.handle('vzhled-pisma', () => TEMA.KURATOROVANA_PISMA.map(p => ({
+    ...p, offline: p.lokalni || fs.existsSync(path.join(KONFIG_DIR, 'pisma', TEMA.slugPisma(p.nazev), 'pismo.css'))
+})));
 
 ipcMain.handle('vzhled-cti', () => ctiTheme());
 
@@ -1502,6 +1724,11 @@ ipcMain.handle('autostart', (e, zapnout) => {
 ipcMain.handle('autostart-stav', () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle('dokoncit-pruvodce', (e, spustitKiosek) => {
     zapisEnvFile(APP_ENV_PATH, { NAKONFIGUROVANO: 1 });
+    const oknoPruvodce = BrowserWindow.fromWebContents(e.sender);
+    if (!spustitKiosek && oknoPruvodce && !oknoPruvodce.kiosekPoZavreni && !jeJenServer()) {
+        oknoPruvodce.kiosekPoZavreni = true;
+        oknoPruvodce.once('closed', () => { if (!hlavniOkno) vytvorKiosek(); });
+    }
     const eaDok = ctiEnvFile(APP_ENV_PATH);
     if (eaDok.SPUSTIT_DB === '1') spustDatabazi();
     if (eaDok.SPUSTIT_SERVER === '1') spustServer();
@@ -1876,6 +2103,47 @@ ipcMain.handle('over-heslo-spravy', async (e, heslo) => {
     if (!cil || !cil.klic) return true; 
     try { return !!(await dotazNaApi(cil, '/api/over-heslo', 'POST', { heslo: String(heslo || '') })).ok; }
     catch (er) { throw new Error('Server je teď nedostupný, heslo nejde ověřit. Zkuste to za chvíli.'); }
+});
+
+const PRUVODCE_POSTUP = path.join(KONFIG_DIR, 'pruvodce-postup.json');
+ipcMain.handle('pruvodce-postup-cti', () => {
+    try { return JSON.parse(fs.readFileSync(PRUVODCE_POSTUP, 'utf-8')); }
+    catch (e) { return null; }
+});
+ipcMain.handle('pruvodce-postup-zapis', (e, data) => {
+    const tmp = PRUVODCE_POSTUP + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(data || {}), { encoding: 'utf-8', mode: 0o600 });
+    fs.renameSync(tmp, PRUVODCE_POSTUP);
+    return true;
+});
+ipcMain.handle('pruvodce-postup-smaz', () => {
+    try { fs.rmSync(PRUVODCE_POSTUP, { force: true }); } catch (e) {}
+    return true;
+});
+ipcMain.handle('pruvodce-logo-prevezmi', (e, data) => {
+    const POVOLENE = { '.png': 'png', '.jpg': 'jpg', '.jpeg': 'jpg', '.svg': 'svg', '.webp': 'webp' };
+    const MAX = 4 * 1024 * 1024;
+    let buffer, ext, nazev;
+    if (data && data.cesta) {
+        const src = String(data.cesta);
+        ext = POVOLENE[path.extname(src).toLowerCase()];
+        if (!ext) throw new Error('Tento soubor není podporovaný obrázek. Použijte PNG, JPG, SVG nebo WebP.');
+        if (fs.statSync(src).size > MAX) throw new Error('Logo je větší než 4 MB. Použijte menší soubor.');
+        buffer = fs.readFileSync(src);
+        nazev = path.basename(src);
+    } else if (data && typeof data.dataUrl === 'string') {
+        const m = data.dataUrl.match(/^data:image\/(png|jpeg|svg\+xml|webp);base64,(.+)$/);
+        if (!m) throw new Error('Tento soubor není podporovaný obrázek. Použijte PNG, JPG, SVG nebo WebP.');
+        ext = { png: 'png', jpeg: 'jpg', 'svg+xml': 'svg', webp: 'webp' }[m[1]];
+        buffer = Buffer.from(m[2], 'base64');
+        if (buffer.length > MAX) throw new Error('Logo je větší než 4 MB. Použijte menší soubor.');
+        nazev = String(data.nazev || ('logo.' + ext));
+    } else {
+        throw new Error('Nebyl předán žádný soubor.');
+    }
+    const cil = path.join(KONFIG_DIR, 'logo-vlastni.' + ext);
+    fs.writeFileSync(cil, buffer);
+    return { cesta: cil, nazev, dataUrl: logoDataUrl(cil) };
 });
 
 function provedPovel(povel) {

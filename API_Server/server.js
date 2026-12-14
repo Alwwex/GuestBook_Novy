@@ -719,6 +719,10 @@ function ulozVzhledNaServeru(b) {
     if (typeof b.font === 'string' && b.font.length < 40) t.font = b.font;
     if (typeof b.tabletText1 === 'string') t.tabletText1 = b.tabletText1.slice(0, 80);
     if (typeof b.tabletText2 === 'string') t.tabletText2 = b.tabletText2.slice(0, 80);
+    if (typeof b.slogan === 'string') t.slogan = b.slogan.slice(0, 80);
+    if (Number.isFinite(Number(b.zaobleni)) && b.zaobleni !== null && b.zaobleni !== '') t.zaobleni = Math.max(0, Math.min(28, Math.round(Number(b.zaobleni))));
+    if (typeof b.automatickeBarvy === 'boolean') t.automatickeBarvy = b.automatickeBarvy;
+    if (typeof b.zdrojBarev === 'string' && /^[a-z]{2,20}$/.test(b.zdrojBarev)) t.zdrojBarev = b.zdrojBarev;
     const ulozObrazek = (dataUrl, zaklad, klicSoubor, klicData) => {
         if (typeof dataUrl !== 'string' || dataUrl.length >= 4 * 1024 * 1024) return;
         const m = dataUrl.match(/^data:image\/(png|jpeg|svg\+xml|webp|x-icon|vnd\.microsoft\.icon);base64,([A-Za-z0-9+/=]+)$/);
@@ -764,6 +768,10 @@ function ctiVzhledZeServeru() {
         primarni: t.primarni || '', akcent: t.akcent || '', pozadi: t.pozadi || '', text: t.text || '',
         companyName: t.companyName || '', font: t.font || null,
         tabletText1: t.tabletText1, tabletText2: t.tabletText2,
+        slogan: typeof t.slogan === 'string' ? t.slogan : '',
+        zaobleni: Number.isFinite(Number(t.zaobleni)) ? Number(t.zaobleni) : null,
+        automatickeBarvy: t.automatickeBarvy !== false,
+        zdrojBarev: t.zdrojBarev || null,
         logoData: t.logoData || zSouboru(t.logo),
         tabletObrazekData: t.tabletObrazekData || zSouboru(t.tabletObrazek)
     };
