@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center"> eee
 
 <img src="docs/screenshots/icon.ico" alt="GuestBook" width="120">
 
@@ -6,12 +6,12 @@
 
 **Elektronická kniha návštěv pro recepci** — dotykový kiosek, podpisový tablet Wacom a webová správa v jedné aplikaci.
 
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Pi%20OS-00205B)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Pi%20OS-00205B)
 ![Electron](https://img.shields.io/badge/Electron-42-47848F)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-339933)
 ![MySQL](https://img.shields.io/badge/MySQL%20%2F%20MariaDB%20%2F%20MSSQL-8%2B-4479A1)
 
-[Instalace](#instalace) · [Sestavení zdrojového kódu](#sestavení-ze-zdrojáků) · [Konfigurace](#konfigurace) · [Webová správa](#webová-správa) 
+[Instalace](#instalace) · [Sestavení zdrojového kódu](#sestavení-ze-zdrojáků) · [Konfigurace](#konfigurace) · [Webová správa](#webová-správa)
 
 </div>
 
@@ -122,9 +122,13 @@ Hotové instalátory jsou v [Releases](../../releases):
 
 | Platforma | Soubor | Poznámka |
 |---|---|---|
-| Windows 10/11 x64 | `LINTECH-Kiosek-<verze>-win.exe` | NSIS instalátor, česky, volba instalační složky, zástupce na ploše |
-| Linux x64 / ARM | `LINTECH-Kiosek-<verze>-linux.AppImage` | Spustitelný bez instalace: `chmod +x` a spustit |
-| Debian / Ubuntu / Raspberry Pi OS | `LINTECH-Kiosek-<verze>-linux.deb` | `sudo apt install ./LINTECH-Kiosek-<verze>-linux.deb` |
+| Windows 10/11 x64 | `GuestBook-<verze>-win-x64-setup.exe` | Instalátor v češtině s licenční smlouvou, volbou instalační složky a zástupcem na ploše |
+| macOS 12+ Apple Silicon | `GuestBook-<verze>-mac-arm64.dmg` | Otevřít, přetáhnout GuestBook do složky Aplikace |
+| macOS 12+ Intel | `GuestBook-<verze>-mac-x64.dmg` | Stejně jako u Apple Silicon |
+| Linux x64 / ARM64 | `GuestBook-<verze>-linux-<arch>.AppImage` | Spustitelný bez instalace: `chmod +x` a spustit |
+| Debian / Ubuntu / Raspberry Pi OS | `GuestBook-<verze>-linux-<arch>.deb` | `sudo apt install ./GuestBook-<verze>-linux-arm64.deb` |
+
+Pokud macOS při prvním spuštění hlásí, že aplikaci nelze ověřit (build bez notarizace, viz [Podpis a notarizace pro macOS](#podpis-a-notarizace-pro-macos)), otevřete ji pravým tlačítkem → **Otevřít**, případně v **Nastavení systému → Soukromí a zabezpečení → Přesto otevřít**.
 
 Po instalaci aplikaci spusťte — při prvním startu se automaticky otevře instalační průvodce.
 
@@ -149,7 +153,7 @@ Průvodce provede kompletním nastavením; nic se needituje ručně. Kroky se li
 
 - **Node.js 18 nebo novější** — potřeba jen pro vývoj a build; hotový instalátor si nese vlastní Electron runtime a uživatel Node nepotřebuje. Ověřte `node --version`.
 - **npm** — instaluje se s Node.js.
-- **MySQL 8+ nebo MariaDB 10.6+** — kamkoli dosáhnete po síti; pro lokální vývoj stačí `docker run -e MYSQL_ROOT_PASSWORD=devheslo -p 3306:3306 mariadb:11`. 
+- **MySQL 8+ nebo MariaDB 10.6+** — kamkoli dosáhnete po síti; pro lokální vývoj stačí `docker run -e MYSQL_ROOT_PASSWORD=devheslo -p 3306:3306 mariadb:11`.
 - **Přístup k npm registru Wacomu** — balíček `@wacom/signature-sdk` **není na veřejném npm**; bez nastavení registru skončí `npm install` v `App_ELek` chybou `404 Not Found`. Postup níže.
 - **Wacom Signature SDK licence** *(volitelné)* — klíč a secret pro `@wacom/signature-sdk`; bez nich se přeskočí FSS a podpisy fungují jen jako obrázek z canvasu. Pozor, licence je jiná věc než přístup k registru — registr je potřeba vždy už při instalaci závislostí, licence až za běhu pro FSS.
 
@@ -171,7 +175,7 @@ Pokud registr vrátí `401 Unauthorized` nebo `403 Forbidden`, vyžaduje navíc 
 3. Řádek s tokenem doplňte do `App_ELek/.npmrc` a spusťte `npm install` znovu.
 
 
-Podporované buildovací platformy: Windows 10/11 a Linux (x64 i ARM64 pro Raspberry Pi). Build pro Windows dělejte na Windows, build pro Linux na Linuxu.
+Podporované buildovací platformy: macOS (jediná, na které jde postavit `.dmg`), Windows 10/11 a Linux (x64 i ARM64 pro Raspberry Pi). Instalátory pro Windows a Linux stavějte na jejich vlastní platformě (nebo v CI).
 
 ### Spuštění ve vývojovém režimu
 
@@ -187,14 +191,6 @@ cd ../App_ELek
 npm install
 
 npm start                  # normální start; při prvním spuštění otevře průvodce
-<<<<<<< HEAD
-npm run pruvodce           # vynutí průvodce (např. změna role)
-npm run nastaveni          # jen okno místního nastavení kiosku
-npm run sprava             # otevře okno webové správy
-DEBUG=1 npm start          # navíc otevře DevTools ve všech oknech
-```
-
-=======
 npm run kiosek             # kiosek (v běžící aplikaci ho přenese do popředí)
 npm run nastaveni          # místní nastavení kiosku
 npm run sprava             # okno webové správy
@@ -209,7 +205,6 @@ npm run nastaveni -- --devtools   # DevTools k libovolnému příkazu
 
 Když už aplikace běží, příkaz se předá běžící instanci a jen otevře požadované okno. V oknech aplikace fungují zkratky Ctrl+Shift+D (debug konzole), Ctrl+Shift+T (diagnostika kiosku), Ctrl+Shift+A (nastavení) a Ctrl+Shift+S (správa); na kiosku si D a T vyžádají servisní PIN. Logy jsou v `<data aplikace>/logs/`.
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 Ve vývoji spouští Electron server ze sousední složky `../API_Server` (v zabaleném stavu z `resources/API_Server`). Server jde pustit i samostatně, bez Electronu:
 
 ```bash
@@ -224,16 +219,92 @@ Server při startu validuje konfiguraci a odmítne nastartovat bez platného `AP
 
 ```bash
 cd App_ELek
-npm run dist:win           # NSIS instalátor → dist/LINTECH-Kiosek-<verze>-win.exe
-npm run dist:linux         # AppImage + .deb   → dist/LINTECH-Kiosek-<verze>-linux.*
+npm run dist:mac           # macOS: dist/GuestBook-<verze>-mac-arm64.dmg a …-mac-x64.dmg
+npm run dist:win           # Windows: dist/GuestBook-<verze>-win-x64-setup.exe
+npm run dist:linux         # Linux: dist/GuestBook-<verze>-linux-{x86_64,arm64}.AppImage + .deb
 npm run dist               # build pro aktuální platformu
+npm run grafika            # znovu vygeneruje ikony a grafiku instalátorů (scripts/grafika.js)
 ```
+
+Každý `dist:*` nejdřív doinstaluje produkční závislosti serveru (`npm --prefix ../API_Server install --omit=dev`) a pak spustí `scripts/dist.js`, který volá electron-builder a na macOS sám zvolí způsob podpisu (viz níže). Výsledky jsou ve složce `App_ELek/dist/`.
 
 Co se do balíčku dostane, řídí sekce `build` v `App_ELek/package.json`:
 
-- `files` — `main.js`, `pruvodce.html`, `nastaveni.html`, složka `www/` a `node_modules`,
-- `extraResources` — celý `API_Server` (bez `.env`, podpisů `signatures/`, `*.fss` a `admin_runtime` — citlivé věci se do instalátoru nikdy nebalí),
-- NSIS je nastavený česky, s volbou instalační složky, zástupci a úklidem dat při odinstalaci.
+- `files` — všechno ze složky `App_ELek` kromě `build/`, `scripts/`, `dist/` a citlivých souborů; z `build/` jen `ikona.png` pro ikonu u hodin,
+- `extraResources` — `API_Server` jako `resources/API_Server` (bez vlastních `node_modules`: zabalený server bere moduly z aplikace přes `NODE_PATH`, proto musí mít `App_ELek/package.json` mezi závislostmi i všechny balíčky serveru – `scripts/dist.js` to před buildem zkontroluje a případně build zastaví),
+- citlivé věci se do instalátoru **nikdy nebalí**: `.env` a `*.env`, `.npmrc`, logy, `signatures/`, `*.fss`, `admin_runtime/`, `admin_rotace.json`, lokální databáze `*.db` / `*.sqlite`. Konfigurace vzniká až u zákazníka v datové složce aplikace.
+
+Aby byl instalátor co nejmenší, balí se jen jazyky Chromia `cs`, `en` a `de`, z `node_modules` se vynechávají zdrojové mapy, typové definice, prohlížečové a ESM varianty balíčků Azure (server je nepotřebuje) a z Wacom SDK vše kromě `dist/signature-sdk.cjs` a hlavní licence. Obraz disku pro macOS je komprimovaný formátem ULFO (LZFSE) a má kolem 115 MB.
+
+Obsah hotového balíčku jde zkontrolovat:
+
+```bash
+npx asar list "dist/mac-arm64/GuestBook.app/Contents/Resources/app.asar"
+ls "dist/mac-arm64/GuestBook.app/Contents/Resources/API_Server"
+```
+
+Grafika instalátorů leží v `App_ELek/build/` a generuje ji `npm run grafika` z jednoho zdroje (SVG v `scripts/grafika.js`, písmo Funnel Display z `www/fonts`) — bez dalších závislostí, vykresluje ji přímo Electron:
+
+| Soubor | Použití |
+|---|---|
+| `icon.icns`, `icon-mac.png` | ikona aplikace na macOS (1024 px, mřížka a stín podle macOS) |
+| `icon.ico` | ikona pro Windows, instalátor i odinstalátor (16–256 px) |
+| `icon.png`, `icons/*.png` | ikona 1024 px a sada pro Linux (16–512 px) |
+| `ikona.png` | ikona u hodin (tray) |
+| `dmg-pozadi.png`, `@2x`, `.tiff` | pozadí okna obrazu disku na macOS (660 × 420, Retina) |
+| `instalator-panel.bmp`, `instalator-hlavicka.bmp` | boční panel (164 × 314) a hlavička (150 × 57) instalátoru pro Windows, 24bit BMP |
+| `licence.txt` | licenční smlouva, kterou instalátor pro Windows zobrazí před instalací |
+| `entitlements.mac.plist` | oprávnění pro hardened runtime na macOS |
+
+#### macOS
+
+- Cíl: `dmg`, zvlášť pro **arm64** (Apple Silicon) a **x64** (Intel). ZIP (např. pro automatické aktualizace) jde doplnit jako další cíl v `build.mac.target`. Univerzální balíček záměrně nestavíme – byl by dvojnásobně velký a slučování obou architektur je zbytečný zdroj chyb.
+- Kategorie `public.app-category.business`, minimálně macOS 12, hardened runtime, oprávnění v `build/entitlements.mac.plist`.
+- Server běží v zabalené aplikaci jako podproces téhož spustitelného souboru (`ELECTRON_RUN_AS_NODE=1`) ze složky `GuestBook.app/Contents/Resources/API_Server`.
+- Data aplikace: `~/Library/Application Support/guestbook/`.
+
+#### Podpis a notarizace pro macOS
+
+`scripts/dist.js` se rozhoduje podle proměnných prostředí:
+
+| Situace | Co se stane |
+|---|---|
+| bez certifikátu | aplikace dostane **ad-hoc podpis** (`identity: "-"`), notarizace se přeskočí. Funguje na Macu, kde vznikla; jinde ji Gatekeeper napoprvé zablokuje (otevřít pravým tlačítkem). |
+| `CSC_LINK` + `CSC_KEY_PASSWORD` (nebo certifikát v klíčence a `CSC_NAME`) | podpis certifikátem **Developer ID Application** |
+| navíc `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD` + `APPLE_TEAM_ID` | podpis + **notarizace** u Applu (stačí i `APPLE_API_KEY` + `APPLE_API_KEY_ID` + `APPLE_API_ISSUER`, nebo `APPLE_KEYCHAIN_PROFILE`) |
+
+```bash
+export CSC_LINK=~/certifikaty/developer-id.p12      # nebo base64 obsah .p12
+export CSC_KEY_PASSWORD='heslo-k-p12'
+export APPLE_ID='vyvojar@firma.cz'
+export APPLE_APP_SPECIFIC_PASSWORD='xxxx-xxxx-xxxx-xxxx'   # appleid.apple.com → Hesla pro aplikace
+export APPLE_TEAM_ID='ABCDE12345'
+npm run dist:mac
+```
+
+Certifikát ani hesla nikdy nepatří do repozitáře – nastavte je jen v prostředí buildu (CI secrets). S certifikátem Developer ID jde z `build/entitlements.mac.plist` vynechat `com.apple.security.cs.disable-library-validation`; ad-hoc podpis ho potřebuje.
+
+#### Windows
+
+- NSIS instalátor v češtině: licenční smlouva (`build/licence.txt`), volba instalační složky, zástupci na ploše a v nabídce Start, vlastní boční panel, hlavička a ikony.
+- Při odinstalaci se instalátor zeptá, zda smazat i data aplikace (`build/installer.nsh`).
+- Stavějte na Windows nebo v CI; podepsání `.exe` certifikátem přes `WIN_CSC_LINK` a `WIN_CSC_KEY_PASSWORD`.
+
+#### Linux
+
+- `AppImage` a `deb` pro **x64** i **arm64** (Raspberry Pi OS 64bit), ikony 16–512 px, záznam v nabídce aplikací (kategorie Office, české názvy a klíčová slova).
+- Stavějte na Linuxu (nebo v CI); `arm64` balíčky jdou postavit i na x64 stroji.
+
+#### Datová složka pro testy a přenosné nasazení
+
+Proměnná prostředí `GUESTBOOK_DATA_DIR` nebo přepínač `--data-dir=<cesta>` přesměruje celou datovou složku aplikace (konfigurace, logy, podpisy, databáze). Hodí se pro testy zabalené aplikace vedle skutečné instalace a pro přenosné nasazení třeba z USB disku:
+
+```bash
+GUESTBOOK_DATA_DIR=/tmp/guestbook-test "/Applications/GuestBook.app/Contents/MacOS/GuestBook"
+GuestBook.exe --data-dir=D:\GuestBook-data
+```
+
+Každá datová složka je samostatná instance – vlastní konfigurace, porty i zámek proti dvojímu spuštění.
 
 ## Konfigurace
 
@@ -244,9 +315,12 @@ Průvodce zapisuje konfiguraci do **datové složky aplikace** (Electron `userDa
 | OS | Cesta |
 |---|---|
 | Windows | `%APPDATA%\guestbook\` |
+| macOS | `~/Library/Application Support/guestbook/` |
 | Linux | `~/.config/guestbook/` |
 
-Uvnitř najdete `app.env` (kiosek), `server.env` (server), `theme.json` (vzhled) a případně `mariadb/` + `mariadb-data/` (portable databáze z průvodce). 
+Jinou složku jde zvolit proměnnou `GUESTBOOK_DATA_DIR` nebo přepínačem `--data-dir=` (viz [Datová složka pro testy a přenosné nasazení](#datová-složka-pro-testy-a-přenosné-nasazení)).
+
+Uvnitř najdete `app.env` (kiosek), `server.env` (server), `theme.json` (vzhled) a případně `mariadb/` + `mariadb-data/` (portable databáze z průvodce).
 
 ### `app.env` — nastavení kiosku
 
@@ -386,7 +460,7 @@ Prakticky to znamená:
 
 Ověřená sestava: Raspberry Pi s dotykovým displejem jako *jen kiosek*, server na Windows nebo Linuxu jinde v síti.
 
-1. Nainstalujte `.deb` (`sudo apt install ./LINTECH-Kiosek-<verze>-linux.deb`) nebo použijte AppImage.
+1. Nainstalujte `.deb` (`sudo apt install ./GuestBook-<verze>-linux-arm64.deb`) nebo použijte AppImage.
 2. V průvodci zvolte *jen kiosek* a zadejte adresu serveru; API klíč si zařízení vymění při párování.
 3. Kiosek běží fullscreen, v systémové liště má tray ikonu s rychlými akcemi (restart, nastavení, správa).
 4. V Nastavení → Systém lze nahrát SSH klíč kiosku pro připojení na server terminálem přímo z kiosku — funguje i kombinace Linux kiosek → Windows server (nahrání klíče přes PowerShell řeší aplikace sama, včetně `administrators_authorized_keys`).
@@ -402,7 +476,8 @@ Ověřená sestava: Raspberry Pi s dotykovým displejem jako *jen kiosek*, serve
 │   │   └── index.html         kompletní obrazovka kiosku (UI, překlady, Wacom, API klient)
 │   ├── pruvodce.html          instalační průvodce
 │   ├── nastaveni.html         místní nastavení + diagnostika kiosku
-│   ├── build/                 ikony pro instalátory
+│   ├── build/                 ikony, grafika instalátorů, licence, entitlements pro macOS
+│   ├── scripts/               generátor grafiky (grafika.js) a spouštěč buildu (dist.js)
 │   └── package.json           skripty + konfigurace electron-builderu
 └── API_Server/                Node.js server (jde provozovat i samostatně)
     ├── server.js              REST API + samostatný port webové správy, databázová

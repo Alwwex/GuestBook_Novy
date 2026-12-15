@@ -10,14 +10,6 @@
   "type": "commonjs",
   "scripts": {
     "start": "electron .",
-<<<<<<< HEAD
-    "pruvodce": "electron . --pruvodce",
-    "sprava": "electron . --sprava",
-    "dist:win": "npm --prefix ../API_Server install && electron-builder --win",
-    "dist:linux": "npm --prefix ../API_Server install && electron-builder --linux",
-    "dist": "npm --prefix ../API_Server install && electron-builder",
-    "nastaveni": "electron . --nastaveni"
-=======
     "kiosek": "electron . --kiosek",
     "nastaveni": "electron . --nastaveni",
     "sprava": "electron . --sprava",
@@ -27,10 +19,11 @@
     "vyvoj": "electron . --konzole --devtools",
     "server": "electron . --server",
     "pomoc": "node prikazy.js",
-    "dist:win": "npm --prefix ../API_Server install && electron-builder --win",
-    "dist:linux": "npm --prefix ../API_Server install && electron-builder --linux",
-    "dist": "npm --prefix ../API_Server install && electron-builder"
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
+    "dist:win": "npm --prefix ../API_Server install --omit=dev && node scripts/dist.js --win",
+    "dist:linux": "npm --prefix ../API_Server install --omit=dev && node scripts/dist.js --linux",
+    "dist": "npm --prefix ../API_Server install --omit=dev && node scripts/dist.js",
+    "grafika": "electron scripts/grafika.js",
+    "dist:mac": "npm --prefix ../API_Server install --omit=dev && node scripts/dist.js --mac"
   },
   "dependencies": {
     "@wacom/signature-sdk": "^2.1.1",
@@ -47,23 +40,45 @@
   "build": {
     "appId": "cz.lintech.guestbook",
     "productName": "GuestBook",
-    "artifactName": "LINTECH-Kiosek-${version}-${os}.${ext}",
+    "copyright": "© LINTECH, spol. s r.o.",
+    "artifactName": "GuestBook-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "cs",
+      "en",
+      "de"
+    ],
     "files": [
-      "main.js",
-<<<<<<< HEAD
-      "pruvodce.html",
-      "nastaveni.html",
-=======
-      "ladeni.js",
-      "prikazy.js",
-      "pruvodce.html",
-      "nastaveni.html",
-      "debug.html",
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
-      ".env",
-      "www/**/*",
-      "node_modules/**/*",
-      "!node_modules/.cache"
+      "**/*",
+      "!build/**",
+      "build/ikona.png",
+      "!scripts/**",
+      "!dist*/**",
+      "!logs/**",
+      "!signatures/**",
+      "!node_modules/.cache/**",
+      "!package-lock.json",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/*.d.mts",
+      "!**/*.d.cts",
+      "!node_modules/@azure/msal-browser/**",
+      "!node_modules/@azure/*/dist/{esm,browser,react-native,workerd}/**",
+      "!node_modules/@typespec/ts-http-runtime/dist/{esm,browser,react-native}/**",
+      "!node_modules/@wacom/signature-sdk/{legacy,evaluation-license-agreement}/**",
+      "!node_modules/@wacom/signature-sdk/eula/EULA for Wacom INK SDK*",
+      "!node_modules/@wacom/signature-sdk/signature-sdk.{js,wasm}",
+      "!node_modules/@wacom/signature-sdk/dist/signature-sdk.umd.cjs",
+      "!**/.env",
+      "!**/.env.*",
+      "!**/*.env",
+      "!**/.npmrc",
+      "!**/*.log",
+      "!**/*.fss",
+      "!**/.DS_Store"
     ],
     "extraResources": [
       {
@@ -71,14 +86,81 @@
         "to": "API_Server",
         "filter": [
           "**/*",
-          "!node_modules/.cache",
-          "!signatures/*",
-          "!.env",
-          "!*.fss",
-          "!admin_runtime"
+          "!node_modules/.cache/**",
+          "!signatures/**",
+          "!admin_runtime/**",
+          "!admin_rotace.json",
+          "!logs/**",
+          "!*.db",
+          "!*.db-*",
+          "!*.sqlite",
+          "!package-lock.json",
+          "!**/.env",
+          "!**/.env.*",
+          "!**/*.env",
+          "!**/.npmrc",
+          "!**/*.log",
+          "!**/*.fss",
+          "!**/.DS_Store"
         ]
       }
     ],
+    "electronFuses": {
+      "runAsNode": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.business",
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSHumanReadableCopyright": "© LINTECH, spol. s r.o.",
+        "CFBundleDevelopmentRegion": "cs"
+      }
+    },
+    "dmg": {
+      "title": "GuestBook ${version}",
+      "background": "build/dmg-pozadi.tiff",
+      "icon": "build/icon.icns",
+      "iconSize": 112,
+      "iconTextSize": 13,
+      "window": {
+        "width": 660,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 180,
+          "y": 232,
+          "type": "file"
+        },
+        {
+          "x": 480,
+          "y": 232,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "artifactName": "GuestBook-${version}-mac-${arch}.${ext}",
+      "format": "ULFO"
+    },
     "win": {
       "target": [
         {
@@ -88,7 +170,8 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "legalTrademarks": "GuestBook"
     },
     "nsis": {
       "oneClick": false,
@@ -97,19 +180,56 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "GuestBook",
+      "uninstallDisplayName": "GuestBook",
       "language": "1029",
+      "installerLanguages": [
+        "cs_CZ"
+      ],
+      "multiLanguageInstaller": false,
+      "license": "build/licence.txt",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeader": "build/instalator-hlavicka.bmp",
+      "installerSidebar": "build/instalator-panel.bmp",
+      "uninstallerSidebar": "build/instalator-panel.bmp",
       "deleteAppDataOnUninstall": true,
       "runAfterFinish": true,
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "artifactName": "GuestBook-${version}-win-${arch}-setup.${ext}"
     },
     "linux": {
       "target": [
-        "AppImage",
-        "deb"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
       ],
       "category": "Office",
-      "icon": "build/ikona.png",
-      "maintainer": "LINTECH"
+      "icon": "build/icons",
+      "executableName": "guestbook",
+      "synopsis": "Kniha návštěv pro recepci",
+      "description": "GuestBook – elektronická kniha návštěv: dotykový kiosek, podpisový tablet Wacom a webová správa v jedné aplikaci.",
+      "maintainer": "LINTECH, spol. s r.o.",
+      "vendor": "LINTECH, spol. s r.o.",
+      "desktop": {
+        "entry": {
+          "Name": "GuestBook",
+          "GenericName": "Kniha návštěv",
+          "Comment": "Evidence návštěv na recepci – kiosek, podpisy a správa",
+          "Keywords": "návštěvy;recepce;kiosek;docházka;podpis;",
+          "StartupWMClass": "GuestBook"
+        }
+      }
     }
   },
   "allowScripts": {

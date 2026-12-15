@@ -1,0 +1,32 @@
+﻿LICENČNÍ SMLOUVA S KONCOVÝM UŽIVATELEM – GuestBook
+
+Výrobce: LINTECH, spol. s r.o. (dále jen „výrobce“)
+Software: GuestBook – kniha návštěv pro recepci, včetně kiosku, serveru a webové správy (dále jen „software“)
+
+Instalací nebo používáním softwaru vyjadřujete souhlas s touto smlouvou. Pokud s ní nesouhlasíte, instalaci ukončete a software nepoužívejte.
+
+1. Licence
+Výrobce uděluje nabyvateli nevýhradní a nepřevoditelnou licenci užívat software v rozsahu sjednaném v kupní nebo licenční smlouvě, zejména co do počtu zařízení a doby užívání. Není-li rozsah sjednán, platí licence pro jedno provozní místo nabyvatele.
+
+2. Omezení
+Nabyvatel nesmí software dále prodávat, pronajímat, sublicencovat ani poskytovat třetím osobám, nesmí jej upravovat, dekompilovat ani zpětně analyzovat, s výjimkou případů, které výslovně dovoluje zákon. Označení výrobce a informace o autorských právech nesmí být odstraněny.
+
+3. Duševní vlastnictví
+Software je chráněn autorským právem. Veškerá práva, která nejsou touto smlouvou výslovně udělena, zůstávají výrobci. Součásti třetích stran se řídí svými vlastními licencemi, které jsou přiloženy k softwaru.
+
+4. Osobní údaje
+Software slouží k evidenci návštěv a zpracovává osobní údaje návštěvníků (zejména jméno, kontaktní údaje, čas příchodu a odchodu a podpis). Správcem těchto údajů je nabyvatel, který odpovídá za soulad zpracování s nařízením (EU) 2016/679 (GDPR), včetně informování návštěvníků a nastavení doby uchování. Data jsou uložena v infrastruktuře nabyvatele; výrobce k nim bez souhlasu nabyvatele nemá přístup.
+
+5. Záruka a odpovědnost
+Software se poskytuje ve stavu, v jakém je. Výrobce odpovídá za vady v rozsahu stanoveném právními předpisy a sjednanou smlouvou. Výrobce neodpovídá za ušlý zisk, ztrátu dat ani nepřímé škody vzniklé užíváním softwaru, nestanoví-li zákon jinak. Nabyvatel odpovídá za pravidelné zálohování svých dat.
+
+6. Aktualizace a podpora
+Rozsah aktualizací a technické podpory se řídí smlouvou uzavřenou s výrobcem nebo jeho autorizovaným partnerem.
+
+7. Ukončení
+Licence zaniká, pokud nabyvatel poruší podmínky této smlouvy. Po zániku licence je nabyvatel povinen software odinstalovat.
+
+8. Závěrečná ustanovení
+Tato smlouva se řídí právním řádem České republiky. Případné spory rozhodují obecné soudy České republiky. Má-li nabyvatel s výrobcem uzavřenu samostatnou písemnou smlouvu, mají její ustanovení přednost.
+
+© LINTECH, spol. s r.o. Všechna práva vyhrazena.

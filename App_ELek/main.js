@@ -7,16 +7,18 @@ const crypto = require('crypto');
 const https = require('https');
 const http = require('http');
 const { spawn } = require('child_process');
-<<<<<<< HEAD
-
-const zamekInstance = app.requestSingleInstanceLock();
-if (!zamekInstance) {
-    console.log('Aplikace už běží (podívejte se na ikonu u hodin). Tahle instance se ukončuje.');
-    app.quit();
-} else {
-    app.on('second-instance', () => {
-=======
 const ladeni = require('./ladeni');
+
+const VLASTNI_DATA = (() => {
+    const prepinac = process.argv.find(a => a.startsWith('--data-dir='));
+    const zadano = String(prepinac ? prepinac.slice('--data-dir='.length) : (process.env.GUESTBOOK_DATA_DIR || '')).trim();
+    if (!zadano) return null;
+    return path.resolve(zadano.replace(/^~(?=$|[\\/])/, require('os').homedir()));
+})();
+if (VLASTNI_DATA) {
+    try { fs.mkdirSync(VLASTNI_DATA, { recursive: true }); } catch (e) {}
+    app.setPath('userData', VLASTNI_DATA);
+}
 
 const zamekInstance = app.requestSingleInstanceLock();
 if (!zamekInstance) {
@@ -28,7 +30,6 @@ if (!zamekInstance) {
 } else {
     app.on('second-instance', (udalost, argv) => {
         if (prevezmiPozadavekDruheInstance(argv)) return;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         const okno = BrowserWindow.getAllWindows()[0];
         if (okno) {
             if (okno.isMinimized()) okno.restore();
@@ -207,21 +208,12 @@ function vytvorKiosek() {
         }
     });
     hlavniOkno.removeMenu();
-<<<<<<< HEAD
-    if (process.env.DEBUG === '1') hlavniOkno.webContents.openDevTools();
-=======
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     hlavniOkno.loadFile(path.join(SLOZKA_APLIKACE, 'www', 'index.html'));
     hlavniOkno.on('closed', () => { hlavniOkno = null; });
 }
 
 function vytvorPruvodce() {
     const okno = new BrowserWindow({
-<<<<<<< HEAD
-        width: 1000,
-        height: 740,
-        autoHideMenuBar: true,
-=======
         width: 1200,
         height: 800,
         minWidth: 960,
@@ -229,7 +221,6 @@ function vytvorPruvodce() {
         autoHideMenuBar: true,
         backgroundColor: '#F4F6F9',
         title: 'Průvodce instalací – GuestBook',
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         webPreferences: {
             nodeIntegration: true,
             contextIsolation: false,
@@ -238,10 +229,6 @@ function vytvorPruvodce() {
         }
     });
     okno.removeMenu();
-<<<<<<< HEAD
-    if (process.env.DEBUG === '1') okno.webContents.openDevTools();
-=======
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     okno.loadFile(path.join(SLOZKA_APLIKACE, 'pruvodce.html'));
     return okno;
 }
@@ -264,10 +251,6 @@ function vytvorNastaveni() {
         }
     });
     oknoNastaveni.removeMenu();
-<<<<<<< HEAD
-    if (process.env.DEBUG === '1') oknoNastaveni.webContents.openDevTools();
-=======
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     oknoNastaveni.loadFile(path.join(SLOZKA_APLIKACE, 'nastaveni.html'));
     oknoNastaveni.on('closed', () => { oknoNastaveni = null; });
     return oknoNastaveni;
@@ -429,8 +412,6 @@ function zastavServer() {
     serverProces = null;
 }
 
-<<<<<<< HEAD
-=======
 function ikonaKrizek() {
     const { nativeImage } = require('electron');
     const R = 36, buf = Buffer.alloc(R * R * 4);
@@ -444,32 +425,20 @@ function ikonaKrizek() {
     return nativeImage.createFromBitmap(buf, { width: R, height: R, scaleFactor: 2 });
 }
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 function trayIkona() {
     const { nativeImage } = require('electron');
     const t = ctiTheme();
     const kandidati = [];
     if (t.logo && /\.(png|jpe?g)$/i.test(t.logo)) kandidati.push(t.logo);
     kandidati.push(
-<<<<<<< HEAD
-        path.join(SLOZKA_APLIKACE, 'www', 'ikona.png'),
-        path.join(SLOZKA_APLIKACE, 'www', 'logo-lintech-dark.png')
-=======
         path.join(SLOZKA_APLIKACE, 'build', 'ikona.png'),
         path.join(SLOZKA_APLIKACE, 'www', 'ikona.png')
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     );
     for (const cesta of kandidati) {
         try {
             if (!fs.existsSync(cesta)) continue;
             const obrazek = nativeImage.createFromPath(cesta);
             if (obrazek.isEmpty()) continue;
-<<<<<<< HEAD
-            return obrazek.resize({ width: 22 });
-        } catch (e) {}
-    }
-    return null;
-=======
             const { width, height } = obrazek.getSize();
             if (cesta === t.logo && width / height > 1.6) continue;
             return obrazek.resize(width >= height ? { width: 22, quality: 'best' } : { height: 22, quality: 'best' });
@@ -486,7 +455,6 @@ function obnovTrayIkonu() {
         const nazev = ctiTheme().companyName || 'GuestBook';
         tray.setToolTip(nazev === 'GuestBook' ? 'GuestBook' : nazev + ' – GuestBook');
     } catch (e) {}
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function trayMenu() {
@@ -499,18 +467,12 @@ function trayMenu() {
         { label: 'Správa', click: otevriSpravu }
     );
     if (!jeNakonfigurovano()) polozky.push({ label: 'Průvodce instalací', click: vytvorPruvodce });
-<<<<<<< HEAD
-    polozky.push(
-        { type: 'separator' },
-        { label: 'Restartovat aplikaci', click: () => restartujAplikaci() },
-=======
     polozky.push({ type: 'separator' });
     if (!jeJenServer()) polozky.push({ label: 'Diagnostika kiosku', click: () => otevriServisniCil('diagnostika') });
     polozky.push(
         { label: 'Debug konzole', click: () => otevriServisniCil('debug') },
         { type: 'separator' },
         { label: 'Restartovat aplikaci', click: () => restartujAplikaciBezpecne() },
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         { label: 'Ukončit', click: () => app.quit() }
     );
     return Menu.buildFromTemplate(polozky);
@@ -527,21 +489,6 @@ function vytvorTray() {
         tray = new Tray(ikona);
     } catch (e) { return; }
     const nazev = ctiTheme().companyName || 'GuestBook';
-<<<<<<< HEAD
-    tray.setToolTip(nazev + ' – GuestBook');
-    tray.setContextMenu(trayMenu());
-}
-
-function stahniText(url, limit = 400000) {
-    return new Promise((resolve, reject) => {
-        const klient = url.startsWith('https') ? https : http;
-        const req = klient.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0 (Kiosek setup)' } }, res => {
-            if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-                const dalsi = new URL(res.headers.location, url).href;
-                res.resume();
-                return stahniText(dalsi, limit).then(resolve, reject);
-            }
-=======
     tray.setToolTip(nazev === 'GuestBook' ? 'GuestBook' : nazev + ' – GuestBook');
     tray.setContextMenu(trayMenu());
 }
@@ -560,31 +507,11 @@ function stahniText(url, limit = 400000, presmerovani = 0) {
                 return stahniText(dalsi, limit, presmerovani + 1).then(resolve, reject);
             }
             if (res.statusCode >= 400) { res.resume(); return reject(new Error('Web odpověděl chybou ' + res.statusCode + '.')); }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             let data = '';
             res.setEncoding('utf-8');
             res.on('data', ch => { data += ch; if (data.length > limit) { req.destroy(); resolve(data); } });
             res.on('end', () => resolve(data));
         });
-<<<<<<< HEAD
-        req.on('timeout', () => { req.destroy(); reject(new Error('Časový limit vypršel.')); });
-        req.on('error', reject);
-    });
-}
-
-function stahniBuffer(url) {
-    return new Promise((resolve, reject) => {
-        const klient = url.startsWith('https') ? https : http;
-        const req = klient.get(url, { timeout: 10000, headers: { 'User-Agent': 'Mozilla/5.0 (Kiosek setup)' } }, res => {
-            if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-                const dalsi = new URL(res.headers.location, url).href;
-                res.resume();
-                return stahniBuffer(dalsi).then(resolve, reject);
-            }
-            if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-            const kusy = [];
-            res.on('data', ch => kusy.push(ch));
-=======
         req.on('timeout', () => { req.destroy(); reject(new Error('Web neodpověděl včas.')); });
         req.on('error', er => reject(new Error(er.code === 'ENOTFOUND' ? 'Adresa webu neexistuje nebo není dostupná.' : er.message)));
     });
@@ -604,7 +531,6 @@ function stahniBuffer(url, presmerovani = 0) {
             const kusy = [];
             let delka = 0;
             res.on('data', ch => { kusy.push(ch); delka += ch.length; if (delka > 6 * 1024 * 1024) req.destroy(); });
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             res.on('end', () => resolve({ buffer: Buffer.concat(kusy), contentType: res.headers['content-type'] || '' }));
         });
         req.on('timeout', () => { req.destroy(); reject(new Error('Časový limit vypršel.')); });
@@ -612,42 +538,6 @@ function stahniBuffer(url, presmerovani = 0) {
     });
 }
 
-<<<<<<< HEAD
-function najdiBarvyZCss(html, css) {
-    const text = html + '\n' + css;
-    const pocty = new Map();
-    const re = /#([0-9a-fA-F]{6})\b/g;
-    let m;
-    while ((m = re.exec(text)) !== null) {
-        const hex = '#' + m[1].toLowerCase();
-        pocty.set(hex, (pocty.get(hex) || 0) + 1);
-    }
-    const naRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-    const sytost = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
-    const jas = ([r, g, b]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    const kandidati = [...pocty.entries()]
-        .map(([hex, n]) => { const rgb = naRgb(hex); return { hex, n, s: sytost(rgb), j: jas(rgb), rgb }; })
-        .filter(k => k.s > 0.25 && k.j > 0.08 && k.j < 0.92)
-        .sort((a, b) => b.n - a.n);
-    let primarni = kandidati.length ? (kandidati.find(k => k.j < 0.5) || kandidati[0]).hex : '#00205B';
-    let akcent = kandidati.map(k => k.hex).find(h => h !== primarni) || '#EE2737';
-    return { primarni, akcent };
-}
-
-function najdiLogo(html, zakladUrl) {
-    const vzory = [
-        /property=["']og:image["'][^>]*content=["']([^"']+)["']/i,
-        /content=["']([^"']+)["'][^>]*property=["']og:image["']/i,
-        /rel=["'](?:icon|apple-touch-icon)["'][^>]*href=["']([^"']+)["']/i,
-        /<img[^>]*(?:class|id|alt)=["'][^"']*logo[^"']*["'][^>]*src=["']([^"']+)["']/i,
-        /<img[^>]*src=["']([^"']*logo[^"']*)["']/i
-    ];
-    for (const re of vzory) {
-        const m = html.match(re);
-        if (m) { try { return new URL(m[1], zakladUrl).href; } catch (e) {} }
-    }
-    return null;
-=======
 const RAMCOVE_BARVY = new Set(['#007bff', '#0d6efd', '#6c757d', '#28a745', '#198754', '#dc3545', '#ffc107', '#17a2b8', '#0dcaf0', '#6610f2', '#6f42c1', '#e83e8c', '#d63384', '#fd7e14', '#20c997', '#2271b1', '#0073aa', '#00a0d2', '#3858e9', '#1e73be', '#32373c', '#cf2e2e', '#ff6900', '#fcb900', '#7bdcb5', '#00d084', '#8ed1fc', '#0693e3', '#abb8c3', '#eb144c', '#f78da7', '#9b51e0']);
 
 function barvyZCss(html, css) {
@@ -732,99 +622,17 @@ function dekodujEntity(text) {
         .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
         .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(Number(d)))
         .replace(/&([a-z]+);/gi, (m, k) => pojmenovane[k.toLowerCase()] !== undefined ? pojmenovane[k.toLowerCase()] : m);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function najdiNazevFirmy(html) {
     let m = html.match(/property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i);
-<<<<<<< HEAD
-    if (m) return m[1].trim();
-    m = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    if (m) return m[1].split(/[|\-–—·]/)[0].trim();
-=======
     if (m) return dekodujEntity(m[1]).trim().slice(0, 120);
     m = html.match(/<title[^>]*>([^<]+)<\/title>/i);
     if (m) return dekodujEntity(m[1]).split(/[|\-–—·]/)[0].trim().slice(0, 120);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     return '';
 }
 
 function jeFontNazev(v) {
-<<<<<<< HEAD
-    return typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9 \-]{1,38}$/.test(v.trim())
-        && !/^(sans-serif|serif|monospace|inherit|initial|unset|system-ui|arial|helvetica)$/i.test(v.trim());
-}
-
-function hexNaHsl(hex) {
-    const m = String(hex).replace('#', '');
-    const r = parseInt(m.slice(0, 2), 16) / 255;
-    const g = parseInt(m.slice(2, 4), 16) / 255;
-    const b = parseInt(m.slice(4, 6), 16) / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    if (max === min) return { h: 0, s: 0, l };
-    const d = max - min;
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h;
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    else if (max === g) h = ((b - r) / d + 2) / 6;
-    else h = ((r - g) / d + 4) / 6;
-    return { h: h * 360, s, l };
-}
-
-function hslNaHex(h, s, l) {
-    h = ((h % 360) + 360) % 360 / 360;
-    const f = (p, q, t) => {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        if (t < 1 / 6) return p + (q - p) * 6 * t;
-        if (t < 1 / 2) return q;
-        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-        return p;
-    };
-    let r, g, b;
-    if (s === 0) { r = g = b = l; }
-    else {
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3);
-    }
-    const x = v => Math.round(v * 255).toString(16).padStart(2, '0');
-    return '#' + x(r) + x(g) + x(b);
-}
-
-function upravPaletu(p) {
-    let prim = hexNaHsl(p.primarni);
-    if (prim.l > 0.42) prim = { h: prim.h, s: Math.min(prim.s, 0.85), l: 0.24 };
-    else if (prim.l < 0.08) prim = { h: prim.h, s: prim.s, l: 0.15 };
-    if (prim.s > 0.9) prim.s = 0.85;
-    p.primarni = hslNaHex(prim.h, prim.s, prim.l);
-
-    let ak = hexNaHsl(p.akcent);
-    if (ak.l > 0.62) ak.l = 0.5;
-    if (ak.l < 0.28) ak.l = 0.42;
-    ak.s = Math.min(ak.s, 0.88);
-    if (ak.s < 0.35) ak.s = 0.55;
-    if (ak.h >= 60 && ak.h <= 200) {
-        ak.s = Math.min(ak.s, 0.62);
-        ak.l = Math.min(Math.max(ak.l, 0.34), 0.46);
-    }
-    p.akcent = hslNaHex(ak.h, ak.s, ak.l);
-
-    const poz = jeHex(p.pozadi) ? hexNaHsl(p.pozadi) : null;
-    if (!poz || poz.l < 0.93 || poz.s > 0.2) p.pozadi = '#f4f6f9';
-
-    if (!jeHex(p.text) || hexNaHsl(p.text).l > 0.45) p.text = '#454142';
-    return p;
-}
-
-function odvozenePalety(primarni) {
-    const h = hexNaHsl(primarni).h;
-    return [
-        upravPaletu({ nazev: 'Decentní', primarni, akcent: hslNaHex(h, 0.45, 0.46), pozadi: '#f5f6f8', text: '#454142' }),
-        upravPaletu({ nazev: 'S teplým akcentem', primarni, akcent: hslNaHex(16, 0.75, 0.5), pozadi: '#f7f5f2', text: '#454142' })
-    ];
-=======
     return TEMA.jePlatnyNazevPisma(v)
         && !/^(sans-serif|serif|monospace|inherit|initial|unset|system-ui|arial|helvetica|-apple-system|blinkmacsystemfont)$/i.test(v.trim());
 }
@@ -883,18 +691,13 @@ async function analyzaLoga(dataUrl) {
 async function paletaZLoga(dataUrl) {
     const an = await analyzaLoga(dataUrl);
     return an ? TEMA.vysledekZAnalyzy(an) : null;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function screenshotWebu(url) {
     return new Promise((resolve) => {
         let hotovo = false;
         const okno = new BrowserWindow({
-<<<<<<< HEAD
-            width: 1280, height: 950, show: false,
-=======
             width: 1280, height: 900, show: false,
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             webPreferences: {
                 offscreen: true,
                 sandbox: true,
@@ -903,11 +706,8 @@ function screenshotWebu(url) {
                 backgroundThrottling: false
             }
         });
-<<<<<<< HEAD
-=======
         try { okno.webContents.setUserAgent(UA_PROHLIZEC); } catch (e) {}
         try { okno.webContents.setAudioMuted(true); } catch (e) {}
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         const konec = (img) => {
             if (hotovo) return;
             hotovo = true;
@@ -924,67 +724,6 @@ function screenshotWebu(url) {
     });
 }
 
-<<<<<<< HEAD
-function paletyZeSnimku(obraz) {
-    try {
-        const maly = obraz.resize({ width: 200 });
-        const { width, height } = maly.getSize();
-        const buf = maly.toBitmap(); 
-        const kose = new Map();
-        for (let i = 0; i < width * height; i++) {
-            const b = buf[i * 4] / 255, g = buf[i * 4 + 1] / 255, r = buf[i * 4 + 2] / 255;
-            const max = Math.max(r, g, b), min = Math.min(r, g, b);
-            const l = (max + min) / 2;
-            const d = max - min;
-            const s = l > 0.5 ? (d / (2 - max - min) || 0) : (d / (max + min) || 0);
-            if (l < 0.08 || l > 0.92 || s < 0.22) continue;
-            let h;
-            if (d === 0) h = 0;
-            else if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-            else if (max === g) h = ((b - r) / d + 2) / 6;
-            else h = ((r - g) / d + 4) / 6;
-            const kos = Math.round(h * 24) % 24;
-            const z = kose.get(kos) || { pocet: 0, hx: 0, hy: 0, s: 0, l: 0 };
-            const uhel = h * 2 * Math.PI;
-            z.pocet++; z.hx += Math.cos(uhel); z.hy += Math.sin(uhel); z.s += s; z.l += l;
-            kose.set(kos, z);
-        }
-        const barvy = [...kose.values()]
-            .filter(z => z.pocet >= 6)
-            .map(z => {
-                let h = Math.atan2(z.hy, z.hx) / (2 * Math.PI) * 360;
-                if (h < 0) h += 360;
-                return { pocet: z.pocet, h, s: z.s / z.pocet, l: z.l / z.pocet };
-            })
-            .sort((a, b) => b.pocet - a.pocet);
-        if (!barvy.length) return [];
-
-        const palety = [];
-        const hlavni = barvy[0];
-        const jina = barvy.slice(1).find(z => {
-            const rozdil = Math.abs(z.h - hlavni.h);
-            const kruh = Math.min(rozdil, 360 - rozdil);
-            return kruh > 35;
-        });
-        const akcentH = jina ? jina.h : (hlavni.h + 175) % 360;
-        const akcentS = jina ? jina.s : 0.7;
-
-        palety.push(upravPaletu({ nazev: 'Podle webu', primarni: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.5), 0.26), akcent: hslNaHex(akcentH, Math.max(akcentS, 0.55), 0.5), pozadi: '#f5f6f9', text: '#454142' }));
-        palety.push(upravPaletu({ nazev: 'Sladěná', primarni: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.5), 0.24), akcent: hslNaHex((hlavni.h + 20) % 360, 0.68, 0.5), pozadi: '#f6f7f9', text: '#454142' }));
-        if (barvy[1] && Math.min(Math.abs(barvy[1].h - hlavni.h), 360 - Math.abs(barvy[1].h - hlavni.h)) > 35) {
-            palety.push(upravPaletu({ nazev: 'Alternativa', primarni: hslNaHex(barvy[1].h, Math.max(barvy[1].s, 0.5), 0.26), akcent: hslNaHex(hlavni.h, Math.max(hlavni.s, 0.55), 0.5), pozadi: '#f5f6f9', text: '#454142' }));
-        }
-        return palety;
-    } catch (e) { return []; }
-}
-
-function dominantniBarvyZeSnimku(obraz) {
-    const p = paletyZeSnimku(obraz);
-    return p.length ? { primarni: p[0].primarni, akcent: p[0].akcent } : null;
-}
-
-=======
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 function najdiFontZCss(html, css) {
     const text = html + '\n' + css;
     let m = text.match(/fonts\.googleapis\.com\/css2?\?[^"')]*family=([^&:"')]+)/i);
@@ -997,21 +736,14 @@ function najdiFontZCss(html, css) {
     while ((m = re.exec(text)) !== null) {
         const prvni = m[1].split(',')[0].trim().replace(/^["']|["']$/g, '');
         if (!jeFontNazev(prvni)) continue;
-<<<<<<< HEAD
-        if (/^(Segoe UI|Times|Georgia|Verdana|Tahoma)$/i.test(prvni)) continue;
-=======
         if (/^(Segoe UI|Times|Times New Roman|Georgia|Verdana|Tahoma|var\(.*)$/i.test(prvni)) continue;
         if (/icon|awesome|glyph|material symbols|dashicons|swiper|slick/i.test(prvni)) continue;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         pocty.set(prvni, (pocty.get(prvni) || 0) + 1);
     }
     const top = [...pocty.entries()].sort((a, b) => b[1] - a[1])[0];
     return top ? top[0] : null;
 }
 
-<<<<<<< HEAD
-function jeHex(v) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim()); }
-=======
 function jeHex(v) { return TEMA.jeHex(v); }
 
 function priponaObrazku(contentType, url, buffer) {
@@ -1097,10 +829,11 @@ async function pripravPismo(nazev) {
     return false;
 }
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
 
 ipcMain.handle('cesty', () => ({
+    platforma: process.platform,
+    sqliteVychozi: SQLITE_VYCHOZI,
     aplikace: SLOZKA_APLIKACE,
     server: SLOZKA_SERVERU,
     konfig: KONFIG_DIR,
@@ -1125,12 +858,195 @@ ipcMain.handle('zaloha-zapis', (e, data) => {
     return true;
 });
 
+const STITEK_FORMATY = Object.freeze({
+    '62x100': { sirka: 62000, vyska: 100000, okno: [235, 378] },
+    'a6': { sirka: 105000, vyska: 148000, okno: [397, 560] }
+});
+
+function nastaveniStitku() {
+    const ea = ctiEnvFile(APP_ENV_PATH);
+    const format = String(ea.STITEK_FORMAT || '').trim().toLowerCase() === 'a6' ? 'a6' : '62x100';
+    return { format, tiskarna: String(ea.STITEK_TISKARNA || '').trim() };
+}
+
+async function pripravStitek(data, format) {
+    const [w, h] = STITEK_FORMATY[format].okno;
+    const okno = new BrowserWindow({
+        show: false, width: w, height: h, useContentSize: true, skipTaskbar: true, focusable: false,
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+    });
+    await okno.loadFile(path.join(SLOZKA_APLIKACE, 'www', 'stitek.html'));
+    const ok = await Promise.race([
+        okno.webContents.executeJavaScript('window.vykresliStitek(' + JSON.stringify({ ...(data || {}), format }) + ')'),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('štítek se nepodařilo připravit včas')), 8000))
+    ]);
+    if (ok !== true) throw new Error('štítek se nepodařilo připravit');
+    return okno;
+}
+
+ipcMain.handle('stitek-tisk', async (e, data) => {
+    const { format, tiskarna } = nastaveniStitku();
+    let okno = null;
+    try {
+        okno = await pripravStitek(data, format);
+        const tiskarny = await okno.webContents.getPrintersAsync();
+        if (!tiskarny.length) throw new Error('v systému není žádná tiskárna');
+        if (tiskarna && !tiskarny.some(t => t.name === tiskarna)) throw new Error('tiskárna „' + tiskarna + '“ není dostupná');
+        const rozmer = STITEK_FORMATY[format];
+        await new Promise((resolve, reject) => {
+            const casovac = setTimeout(() => reject(new Error('tiskárna neodpověděla do 30 s')), 30000);
+            okno.webContents.print({
+                silent: true,
+                printBackground: true,
+                deviceName: tiskarna || undefined,
+                margins: { marginType: 'none' },
+                pageSize: { width: rozmer.sirka, height: rozmer.vyska },
+                landscape: false,
+                copies: 1
+            }, (uspech, duvod) => {
+                clearTimeout(casovac);
+                if (uspech) resolve(); else reject(new Error(duvod || 'tisk selhal'));
+            });
+        });
+        console.log('Štítek návštěvníka vytištěn (' + format + (tiskarna ? ', ' + tiskarna : ', výchozí tiskárna') + ').');
+        return { ok: true };
+    } catch (err) {
+        console.warn('Štítek návštěvníka se nepodařilo vytisknout: ' + (err && err.message || err));
+        return { ok: false, chyba: String(err && err.message || err) };
+    } finally {
+        if (okno && !okno.isDestroyed()) okno.destroy();
+    }
+});
+
+ipcMain.handle('stitek-nahled', async (e, data) => {
+    const { format } = nastaveniStitku();
+    let okno = null;
+    try {
+        okno = await pripravStitek(data, format);
+        const rozmer = STITEK_FORMATY[format];
+        const pdf = await okno.webContents.printToPDF({
+            printBackground: true,
+            margins: { marginType: 'none' },
+            pageSize: { width: rozmer.sirka / 25400, height: rozmer.vyska / 25400 }
+        });
+        return { ok: true, format, pdf: pdf.toString('base64') };
+    } catch (err) {
+        console.warn('Náhled štítku se nepodařilo vytvořit: ' + (err && err.message || err));
+        return { ok: false, chyba: String(err && err.message || err) };
+    } finally {
+        if (okno && !okno.isDestroyed()) okno.destroy();
+    }
+});
+
 ipcMain.handle('db-test', async (e, cfg) => {
+    if (cfg && cfg.typ === 'sqlite') return overSqlite(cfg.soubor);
     const mysql = require('mysql2/promise');
     const conn = await mysql.createConnection({ host: cfg.host, port: Number(cfg.port) || 3306, user: cfg.user, password: cfg.password, connectTimeout: 6000 });
     const [rows] = await conn.query('SHOW DATABASES');
     await conn.end();
     return rows.map(r => Object.values(r)[0]);
+});
+
+const SQLITE_VYCHOZI = path.join(path.dirname(SERVER_ENV_PATH), 'guestbook.db');
+
+function sqliteSoubor(soubor) {
+    const s = String(soubor == null ? (ctiEnvFile(SERVER_ENV_PATH).DB_SOUBOR || '') : soubor).trim();
+    return s ? path.resolve(path.dirname(SERVER_ENV_PATH), s) : SQLITE_VYCHOZI;
+}
+
+function jeSqlite(es) {
+    return String((es || ctiEnvFile(SERVER_ENV_PATH)).DB_TYP || '').toLowerCase() === 'sqlite';
+}
+
+function otevriSqlite(soubor, jenCteni) {
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(soubor, jenCteni ? { readOnly: true } : {});
+    db.exec('PRAGMA busy_timeout = 4000');
+    return db;
+}
+
+function overSqlite(soubor) {
+    const cesta = sqliteSoubor(soubor);
+    const slozka = path.dirname(cesta);
+    try { fs.mkdirSync(slozka, { recursive: true }); }
+    catch (er) { throw new Error('Složku pro databázi se nepodařilo vytvořit: ' + slozka); }
+    try { fs.accessSync(slozka, fs.constants.W_OK); }
+    catch (er) { throw new Error('Do složky ' + slozka + ' nelze zapisovat. Zvolte jiné umístění.'); }
+    const existovala = fs.existsSync(cesta);
+    let db;
+    try { db = otevriSqlite(cesta); }
+    catch (er) { throw new Error('Soubor databáze nejde otevřít. Není poškozený nebo otevřený jiným programem?'); }
+    try {
+        const kontrola = db.prepare('PRAGMA quick_check').get();
+        if (kontrola && Object.values(kontrola)[0] !== 'ok') throw new Error('Soubor databáze je poškozený. Zvolte jiné umístění, nebo ho obnovte ze zálohy.');
+        db.exec('BEGIN IMMEDIATE');
+        try {
+            db.exec('CREATE TABLE gb_zkouska_zapisu (x INTEGER)');
+            db.exec('INSERT INTO gb_zkouska_zapisu VALUES (1)');
+        } finally { db.exec('ROLLBACK'); }
+        const tabulky = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name);
+        let navstevniku = null;
+        if (tabulky.includes('navstevnici')) {
+            try { navstevniku = Number(db.prepare('SELECT COUNT(*) AS n FROM navstevnici').get().n); } catch (er) {}
+        }
+        return { soubor: cesta, vychozi: cesta === SQLITE_VYCHOZI, existovala, tabulky, navstevniku, velikost: fs.statSync(cesta).size };
+    } catch (er) {
+        if (/readonly|read-only|SQLITE_READONLY/i.test(er.message)) throw new Error('Do souboru databáze nelze zapisovat. Zkontrolujte oprávnění, nebo zvolte jiné umístění.');
+        if (/SQLITE_NOTADB|not a database|file is (encrypted|not a database)/i.test(er.message)) throw new Error('Vybraný soubor není databáze GuestBooku. Zvolte jiný soubor, nebo nové umístění.');
+        if (/SQLITE_BUSY|database is locked/i.test(er.message)) throw new Error('Databázi právě používá jiný program. Zkuste to za chvíli znovu.');
+        throw er;
+    } finally {
+        try { db.close(); } catch (er) {}
+    }
+}
+
+ipcMain.handle('db-sqlite-vyber', async (e, aktualni) => {
+    const okno = BrowserWindow.fromWebContents(e.sender);
+    const r = await dialog.showSaveDialog(okno, {
+        title: 'Umístění databáze',
+        defaultPath: sqliteSoubor(aktualni || ''),
+        buttonLabel: 'Použít',
+        filters: [{ name: 'Databáze GuestBook', extensions: ['db', 'sqlite'] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (r.canceled || !r.filePath) return null;
+    return r.filePath;
+});
+
+ipcMain.handle('db-sqlite-vychozi', () => SQLITE_VYCHOZI);
+
+ipcMain.handle('db-zaloha', async (e) => {
+    const es = ctiEnvFile(SERVER_ENV_PATH);
+    if (!jeSqlite(es)) throw new Error('Zálohu MySQL nebo SQL Serveru dělá jejich správce. Data můžete stáhnout i exportem ve webové správě.');
+    const zdroj = sqliteSoubor();
+    if (!fs.existsSync(zdroj)) throw new Error('Databáze zatím neexistuje – vznikne po prvním spuštění serveru.');
+    const datum = new Date().toISOString().slice(0, 10);
+    const okno = BrowserWindow.fromWebContents(e.sender);
+    const r = await dialog.showSaveDialog(okno, {
+        title: 'Uložit zálohu databáze',
+        defaultPath: path.join(app.getPath('documents'), 'guestbook-zaloha-' + datum + '.db'),
+        buttonLabel: 'Uložit zálohu',
+        filters: [{ name: 'Databáze GuestBook', extensions: ['db'] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation']
+    });
+    if (r.canceled || !r.filePath) return null;
+    const cil = r.filePath;
+    if (path.resolve(cil) === path.resolve(zdroj)) throw new Error('Zálohu nejde uložit přes samotnou databázi. Zvolte jiný soubor.');
+    const docasny = cil + '.ukladani';
+    fs.rmSync(docasny, { force: true });
+    const db = otevriSqlite(zdroj, true);
+    try { db.prepare('VACUUM INTO ?').run(docasny); }
+    finally { try { db.close(); } catch (er) {} }
+    fs.renameSync(docasny, cil);
+    return { soubor: cil, velikost: fs.statSync(cil).size };
+});
+
+ipcMain.handle('db-slozka', () => {
+    const es = ctiEnvFile(SERVER_ENV_PATH);
+    const cil = jeSqlite(es) ? sqliteSoubor() : SERVER_ENV_PATH;
+    if (fs.existsSync(cil)) require('electron').shell.showItemInFolder(cil);
+    else require('electron').shell.openPath(path.dirname(cil));
+    return true;
 });
 
 const SCHEMA_SQL = `
@@ -1358,7 +1274,7 @@ async function instalujSystemovouDb(hlas) {
 }
 
 ipcMain.handle('db-instaluj', async (e) => {
-    if (process.platform === 'darwin') throw new Error('Automatická instalace databáze na macOS zatím není – nainstalujte MariaDB třeba přes Homebrew a vyplňte připojení níže.');
+    if (process.platform === 'darwin') throw new Error('Na macOS MariaDB automaticky neinstalujeme. Zvolte Vestavěnou databázi, nebo připojte existující MariaDB či MySQL server.');
     const hlas = (text, procenta) => { try { e.sender.send('db-instalace-stav', { text, procenta }); } catch (er) {}; console.log('[db-instalace]', text); };
     if (process.platform !== 'win32' && process.arch !== 'x64') return instalujSystemovouDb(hlas);
 
@@ -1446,11 +1362,44 @@ ipcMain.handle('db-instaluj', async (e) => {
 
 ipcMain.handle('db-stav', async () => {
     const es = ctiEnvFile(SERVER_ENV_PATH);
-    return { nainstalovana: dbNainstalovana(), bezi: !!dbProces, port: Number(es.DB_PORT) || 3306 };
+    const typ = String(es.DB_TYP || '').toLowerCase() || (es.DB_HOST ? 'mysql' : 'sqlite');
+    const vysledek = { typ, nainstalovana: dbNainstalovana(), bezi: !!dbProces, port: Number(es.DB_PORT) || 3306 };
+    if (typ === 'sqlite') {
+        const soubor = sqliteSoubor();
+        vysledek.soubor = soubor;
+        vysledek.vychozi = soubor === SQLITE_VYCHOZI;
+        vysledek.existuje = fs.existsSync(soubor);
+        if (vysledek.existuje) {
+            const st = fs.statSync(soubor);
+            let velikost = st.size;
+            for (const pripona of ['-wal', '-shm']) { try { velikost += fs.statSync(soubor + pripona).size; } catch (er) {} }
+            vysledek.velikost = velikost;
+            vysledek.zmeneno = st.mtimeMs;
+            try {
+                const db = otevriSqlite(soubor, true);
+                try {
+                    const tab = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name));
+                    if (tab.has('navstevnici')) vysledek.navstevniku = Number(db.prepare('SELECT COUNT(*) AS n FROM navstevnici').get().n);
+                    if (tab.has('dochazka')) vysledek.navstev = Number(db.prepare('SELECT COUNT(*) AS n FROM dochazka').get().n);
+                } finally { db.close(); }
+            } catch (er) { vysledek.chyba = 'Databázi se nepodařilo přečíst.'; }
+        }
+    } else if (typ === 'mssql') {
+        vysledek.server = 'připojovací řetězec';
+    } else {
+        vysledek.server = (es.DB_HOST || '127.0.0.1') + ':' + (Number(es.DB_PORT) || 3306);
+        vysledek.databaze = es.DB_NAME || 'evidence_navstev';
+    }
+    return vysledek;
 });
 
 async function dataSpojeni() {
     const es = ctiEnvFile(SERVER_ENV_PATH);
+    if (jeSqlite(es)) {
+        const soubor = sqliteSoubor();
+        if (!fs.existsSync(soubor)) throw new Error('Databáze zatím neexistuje – vznikne po prvním spuštění serveru.');
+        return sqliteSpojeni(otevriSqlite(soubor));
+    }
     const mysql = require('mysql2/promise');
     return mysql.createConnection({
         host: es.DB_HOST || '127.0.0.1',
@@ -1462,11 +1411,56 @@ async function dataSpojeni() {
     });
 }
 
+const SQLITE_DLOUHE_SLOUPCE = /podpis|fss|base64|obsah|data$/i;
+
+function sqliteSpojeni(db) {
+    const uvozuj = jmeno => '"' + String(jmeno).replace(/"/g, '""') + '"';
+    const nazvy = () => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name);
+    return {
+        sqlite: true,
+        nazvy,
+        popis(tabulka) {
+            return db.prepare('PRAGMA table_info(' + uvozuj(tabulka) + ')').all().map(s => ({
+                Field: s.name,
+                Type: String(s.type || '').toLowerCase() || 'text',
+                Key: s.pk ? 'PRI' : '',
+                dlouhy: /blob/i.test(s.type || '') || SQLITE_DLOUHE_SLOUPCE.test(s.name)
+            }));
+        },
+        pocet(tabulka, where, params) {
+            return Number(db.prepare('SELECT COUNT(*) AS n FROM ' + uvozuj(tabulka) + (where || '')).get(...(params || [])).n);
+        },
+        radky(tabulka, where, params, pk, limit, offset) {
+            const sql = 'SELECT * FROM ' + uvozuj(tabulka) + (where || '') + (pk ? ' ORDER BY ' + uvozuj(pk) + ' DESC' : '') + ' LIMIT ? OFFSET ?';
+            return db.prepare(sql).all(...(params || []), limit, offset);
+        },
+        uprav(tabulka, sloupec, hodnota, pk, pkHodnota) {
+            db.prepare('UPDATE ' + uvozuj(tabulka) + ' SET ' + uvozuj(sloupec) + ' = ? WHERE ' + uvozuj(pk) + ' = ?').run(hodnota, pkHodnota);
+        },
+        smaz(tabulka, pk, pkHodnota) {
+            db.prepare('DELETE FROM ' + uvozuj(tabulka) + ' WHERE ' + uvozuj(pk) + ' = ?').run(pkHodnota);
+        },
+        uvozuj,
+        async end() { try { db.close(); } catch (er) {} }
+    };
+}
+
 async function overTabulku(conn, tabulka) {
+    if (conn.sqlite) {
+        const nazvy = conn.nazvy();
+        if (!nazvy.includes(tabulka)) throw new Error('Neznámá tabulka.');
+        return nazvy;
+    }
     const [rows] = await conn.query('SHOW TABLES');
     const nazvy = rows.map(r => Object.values(r)[0]);
     if (!nazvy.includes(tabulka)) throw new Error('Neznámá tabulka.');
     return nazvy;
+}
+
+async function popisTabulky(conn, tabulka) {
+    if (conn.sqlite) return conn.popis(tabulka);
+    const [popis] = await conn.query('DESCRIBE ??', [tabulka]);
+    return popis.map(s => ({ ...s, dlouhy: DLOUHE_TYPY.test(s.Type) }));
 }
 
 const DLOUHE_TYPY = /text|blob|json/i;
@@ -1474,6 +1468,7 @@ const DLOUHE_TYPY = /text|blob|json/i;
 ipcMain.handle('data-tabulky', async () => {
     const conn = await dataSpojeni();
     try {
+        if (conn.sqlite) return conn.nazvy().map(nazev => ({ nazev, pocet: conn.pocet(nazev) }));
         const [rows] = await conn.query('SHOW TABLES');
         const tabulky = [];
         for (const r of rows) {
@@ -1489,39 +1484,50 @@ ipcMain.handle('data-radky', async (e, { tabulka, strana = 0, naStranu = 20, hle
     const conn = await dataSpojeni();
     try {
         await overTabulku(conn, tabulka);
-        const [popis] = await conn.query('DESCRIBE ??', [tabulka]);
+        const popis = await popisTabulky(conn, tabulka);
         const sloupce = popis.map(s => ({
             nazev: s.Field,
             typ: s.Type,
             pk: s.Key === 'PRI',
-            dlouhy: DLOUHE_TYPY.test(s.Type)
+            dlouhy: s.dlouhy
         }));
         const pk = (sloupce.find(s => s.pk) || {}).nazev || null;
-
-        let where = '', params = [tabulka];
+        const limit = Math.max(1, Math.min(200, Number(naStranu) || 20));
+        const offset = Math.max(0, Number(strana) || 0) * limit;
         hledat = String(hledat || '').trim();
-        if (hledat) {
-            const hledatelne = sloupce.filter(s => !s.dlouhy).map(s => s.nazev);
-            where = ' WHERE ' + hledatelne.map(() => '?? LIKE ?').join(' OR ');
-            for (const sl of hledatelne) params.push(sl, '%' + hledat + '%');
+        const hledatelne = hledat ? sloupce.filter(s => !s.dlouhy).map(s => s.nazev) : [];
+
+        let celkem, radkyRaw;
+        if (conn.sqlite) {
+            const where = hledatelne.length ? ' WHERE ' + hledatelne.map(s => 'CAST(' + conn.uvozuj(s) + ' AS TEXT) LIKE ?').join(' OR ') : '';
+            const params = hledatelne.map(() => '%' + hledat + '%');
+            celkem = conn.pocet(tabulka, where, params);
+            radkyRaw = conn.radky(tabulka, where, params, pk, limit, offset);
+        } else {
+            let where = '', params = [tabulka];
+            if (hledatelne.length) {
+                where = ' WHERE ' + hledatelne.map(() => '?? LIKE ?').join(' OR ');
+                for (const sl of hledatelne) params.push(sl, '%' + hledat + '%');
+            }
+            const [[pocet]] = await conn.query('SELECT COUNT(*) AS n FROM ??' + where, params);
+            celkem = pocet.n;
+            [radkyRaw] = await conn.query(
+                'SELECT * FROM ??' + where + (pk ? ' ORDER BY ?? DESC' : '') + ' LIMIT ? OFFSET ?',
+                pk ? [...params, pk, limit, offset] : [...params, limit, offset]
+            );
         }
-        const [[celkem]] = await conn.query('SELECT COUNT(*) AS n FROM ??' + where, params);
-        const [radkyRaw] = await conn.query(
-            'SELECT * FROM ??' + where + (pk ? ' ORDER BY ?? DESC' : '') + ' LIMIT ? OFFSET ?',
-            pk ? [...params, pk, Number(naStranu), Number(strana) * Number(naStranu)]
-               : [...params, Number(naStranu), Number(strana) * Number(naStranu)]
-        );
         const radky = radkyRaw.map(r => {
             const out = {};
             for (const s of sloupce) {
                 let v = r[s.nazev];
                 if (v instanceof Date) v = v.toISOString().slice(0, 19).replace('T', ' ');
+                if (v instanceof Uint8Array) v = '[' + v.length + ' B]';
                 if (s.dlouhy && v) out[s.nazev] = { dlouhy: true, nahled: String(v).slice(0, 40) + '…' };
-                else out[s.nazev] = v === null ? null : String(v);
+                else out[s.nazev] = v === null || v === undefined ? null : String(v);
             }
             return out;
         });
-        return { sloupce, radky, celkem: celkem.n, pk };
+        return { sloupce, radky, celkem, pk };
     } finally { await conn.end(); }
 });
 
@@ -1529,12 +1535,14 @@ ipcMain.handle('data-uprav', async (e, { tabulka, pk, pkHodnota, sloupec, hodnot
     const conn = await dataSpojeni();
     try {
         await overTabulku(conn, tabulka);
-        const [popis] = await conn.query('DESCRIBE ??', [tabulka]);
+        const popis = await popisTabulky(conn, tabulka);
         const cil = popis.find(s => s.Field === sloupec);
         const klic = popis.find(s => s.Field === pk && s.Key === 'PRI');
         if (!cil || !klic) throw new Error('Neplatný sloupec.');
-        if (DLOUHE_TYPY.test(cil.Type)) throw new Error('Dlouhá data (podpisy) se tady upravovat nedají.');
-        await conn.query('UPDATE ?? SET ?? = ? WHERE ?? = ?', [tabulka, sloupec, hodnota === '' ? null : hodnota, pk, pkHodnota]);
+        if (cil.dlouhy) throw new Error('Dlouhá data (podpisy) se tady upravovat nedají.');
+        const nova = hodnota === '' ? null : hodnota;
+        if (conn.sqlite) conn.uprav(tabulka, sloupec, nova, pk, pkHodnota);
+        else await conn.query('UPDATE ?? SET ?? = ? WHERE ?? = ?', [tabulka, sloupec, nova, pk, pkHodnota]);
         return true;
     } finally { await conn.end(); }
 });
@@ -1543,9 +1551,10 @@ ipcMain.handle('data-smaz', async (e, { tabulka, pk, pkHodnota }) => {
     const conn = await dataSpojeni();
     try {
         await overTabulku(conn, tabulka);
-        const [popis] = await conn.query('DESCRIBE ??', [tabulka]);
+        const popis = await popisTabulky(conn, tabulka);
         if (!popis.find(s => s.Field === pk && s.Key === 'PRI')) throw new Error('Tabulka nemá primární klíč.');
-        await conn.query('DELETE FROM ?? WHERE ?? = ?', [tabulka, pk, pkHodnota]);
+        if (conn.sqlite) conn.smaz(tabulka, pk, pkHodnota);
+        else await conn.query('DELETE FROM ?? WHERE ?? = ?', [tabulka, pk, pkHodnota]);
         return true;
     } finally { await conn.end(); }
 });
@@ -1575,18 +1584,6 @@ ipcMain.handle('logo-vyber-soubor', async () => {
     });
     if (r.canceled || !r.filePaths[0]) return null;
     const src = r.filePaths[0];
-<<<<<<< HEAD
-    const ext = (path.extname(src) || '.png').toLowerCase();
-    const cil = path.join(KONFIG_DIR, 'logo-vlastni' + ext);
-    fs.copyFileSync(src, cil);
-    return { cesta: cil, nazev: path.basename(src), dataUrl: logoDataUrl(cil) };
-});
-
-ipcMain.handle('vzhled-z-webu', async (e, cfg) => {
-    let url = String(cfg.url || '').trim();
-    if (!url) throw new Error('Zadejte adresu webu firmy.');
-    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-=======
     const cil = ulozKopiiLoga({ cesta: src });
     return { cesta: cil, nazev: path.basename(src), dataUrl: logoDataUrl(cil) };
 });
@@ -1620,63 +1617,10 @@ ipcMain.handle('vzhled-z-webu', async (e, cfg) => {
     if (!url) throw new Error('Zadejte adresu webu firmy.');
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
     try { url = new URL(url).href; } catch (er) { throw new Error('Tohle nevypadá jako adresa webu. Zkuste třeba www.firma.cz.'); }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
     const html = await stahniText(url);
     const companyName = najdiNazevFirmy(html);
 
-<<<<<<< HEAD
-    let logoCesta = null;
-    const logoUrl = najdiLogo(html, url);
-    if (logoUrl) {
-        try {
-            const { buffer, contentType } = await stahniBuffer(logoUrl);
-            let ext = (logoUrl.split('?')[0].match(/\.(png|jpg|jpeg|svg|webp|ico)$/i) || [null, ''])[1].toLowerCase();
-            if (!ext) ext = /svg/.test(contentType) ? 'svg' : /jpe?g/.test(contentType) ? 'jpg' : 'png';
-            logoCesta = path.join(KONFIG_DIR, 'logo-vlastni.' + ext);
-            fs.writeFileSync(logoCesta, buffer);
-        } catch (er) { }
-    }
-
-    let css = '';
-    const cssOdkazy = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)].map(m => m[1]).slice(0, 2);
-    for (const odkaz of cssOdkazy) {
-        try { css += await stahniText(new URL(odkaz, url).href, 200000); } catch (er) {}
-    }
-
-    const snimek = await screenshotWebu(url);
-
-    let palety = [], font = null, zdrojBarev = 'css';
-
-    const zPixelu = snimek ? paletyZeSnimku(snimek) : [];
-    if (zPixelu.length) { palety.push(...zPixelu); zdrojBarev = 'snimek'; }
-
-    if (!palety.length) {
-        const bCss = najdiBarvyZCss(html, css);
-        palety.push(upravPaletu({ nazev: 'Barvy webu', primarni: bCss.primarni, akcent: bCss.akcent, pozadi: '#f4f6f9', text: '#454142' }));
-    }
-    palety.push(odvozenePalety(palety[0].primarni)[0]);
-    const videne = new Set();
-    palety = palety.filter(p => {
-        const klic = p.primarni + p.akcent;
-        if (videne.has(klic)) return false;
-        videne.add(klic);
-        return true;
-    }).slice(0, 5);
-    const barvy = { primarni: palety[0].primarni, akcent: palety[0].akcent, pozadi: palety[0].pozadi, text: palety[0].text };
-    if (!font) font = najdiFontZCss(html, css);
-
-    return {
-        ...barvy,
-        palety,
-        font: font || null,
-        logo: logoCesta,
-        logoNahled: logoDataUrl(logoCesta),
-        companyName,
-        zdroj: url,
-        zdrojBarev,
-    };
-=======
     let css = '';
     const cssOdkazy = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)].map(m => m[1])
         .concat([...html.matchAll(/<link[^>]*href=["']([^"']+)["'][^>]*rel=["']stylesheet["']/gi)].map(m => m[1]))
@@ -1790,7 +1734,6 @@ ipcMain.handle('vzhled-z-webu', async (e, cfg) => {
     vysledek.kontrast = TEMA.kontrastPalety(vysledek);
     vysledek.paleta = TEMA.paletaProUlozeni(vysledek);
     return vysledek;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 });
 
 ipcMain.handle('tablet-obrazek-vyber', async () => {
@@ -1829,10 +1772,7 @@ function posliVzhledNaServer() {
         verze: Number(t.verze) || 0,
         primarni: t.primarni, akcent: t.akcent, pozadi: t.pozadi, text: t.text,
         companyName: t.companyName, font: t.font || null,
-<<<<<<< HEAD
-=======
         zaobleni: t.zaobleni, automatickeBarvy: t.automatickeBarvy, zdrojBarev: t.zdrojBarev, slogan: t.slogan || '',
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         tabletText1: t.tabletText1, tabletText2: t.tabletText2
     };
     try {
@@ -1867,15 +1807,12 @@ function prevezmiVzhled(data) {
         for (const k of ['primarni', 'akcent', 'pozadi', 'text']) if (hex(data[k])) t[k] = data[k];
         if (typeof data.companyName === 'string') t.companyName = data.companyName.slice(0, 120);
         if (typeof data.font === 'string' && data.font.length < 40) t.font = data.font;
-<<<<<<< HEAD
-=======
         if (data.font === null && 'font' in data) t.font = null;
         if (Number.isFinite(Number(data.zaobleni)) && data.zaobleni !== null && data.zaobleni !== '') t.zaobleni = Math.max(0, Math.min(28, Math.round(Number(data.zaobleni))));
         if (typeof data.automatickeBarvy === 'boolean') t.automatickeBarvy = data.automatickeBarvy;
         if (typeof data.zdrojBarev === 'string') t.zdrojBarev = data.zdrojBarev.slice(0, 20);
         if (typeof data.slogan === 'string') t.slogan = data.slogan.slice(0, 60);
         if (TEMA.maBarvy(t)) t.paleta = TEMA.paletaProUlozeni(t);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         if (typeof data.tabletText1 === 'string') t.tabletText1 = data.tabletText1.slice(0, 80);
         if (typeof data.tabletText2 === 'string') t.tabletText2 = data.tabletText2.slice(0, 80);
         const ulozObrazek = (dataUrl, zaklad) => {
@@ -1935,16 +1872,6 @@ fs.watchFile(THEME_PATH, { interval: 2000 }, () => {
     } catch (e) {}
 });
 
-<<<<<<< HEAD
-ipcMain.handle('vzhled-uloz', (e, vzhled) => {
-    vzhled.verze = Date.now();
-    posledniVzhledVerze = vzhled.verze;
-    fs.writeFileSync(THEME_PATH, JSON.stringify(vzhled, null, 2), 'utf-8');
-    posliVzhledNaServer();
-    return THEME_PATH;
-});
-
-=======
 function pripravTemaKUlozeni(vstup) {
     const t = { ...(vstup || {}) };
     for (const k of ['primarni', 'akcent', 'pozadi', 'text']) {
@@ -1982,7 +1909,6 @@ ipcMain.handle('vzhled-pisma', () => TEMA.KURATOROVANA_PISMA.map(p => ({
     ...p, offline: p.lokalni || fs.existsSync(path.join(KONFIG_DIR, 'pisma', TEMA.slugPisma(p.nazev), 'pismo.css'))
 })));
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 ipcMain.handle('vzhled-cti', () => ctiTheme());
 
 ipcMain.handle('parovani-vytvor', () => {
@@ -2085,6 +2011,80 @@ ipcMain.handle('teams-test', async (e, url) => {
         req.end();
     });
 });
+function emailModul() {
+    const cesta = path.join(SLOZKA_SERVERU, 'email');
+    try {
+        return require(cesta);
+    } catch (er) {
+        if (er && er.code === 'MODULE_NOT_FOUND') {
+            if (String(er.message).includes(cesta)) throw new Error('Odesílání e-mailů není v této instalaci k dispozici. Aktualizujte GuestBook na novější verzi.');
+            throw new Error('Instalaci chybí součást pro odesílání e-mailů. Přeinstalujte prosím GuestBook.');
+        }
+        throw new Error('Modul pro e-maily se nepodařilo načíst: ' + ((er && er.message) || er));
+    }
+}
+
+function emailKonfigurace(cfg) {
+    const c = cfg || {};
+    const zabezpeceni = ['ssl', 'starttls', 'zadne'].includes(c.zabezpeceni) ? c.zabezpeceni : 'starttls';
+    const port = Number(c.port);
+    const host = String(c.host || '').trim();
+    if (!host) throw new Error('Vyplňte adresu SMTP serveru.');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Port SMTP serveru musí být číslo 1–65535.');
+    const odesilatel = String(c.odesilatel || c.uzivatel || '').trim();
+    if (!odesilatel) throw new Error('Vyplňte adresu odesílatele.');
+    return { host, port, zabezpeceni, uzivatel: String(c.uzivatel || '').trim(), heslo: String(c.heslo || ''), odesilatel };
+}
+
+function emailVysledek(r) {
+    if (r && typeof r === 'object') return { ok: !!r.ok, zprava: String(r.zprava || (r.ok ? 'Hotovo.' : 'Nepodařilo se.')) };
+    return { ok: !!r, zprava: r ? 'Hotovo.' : 'Nepodařilo se.' };
+}
+
+ipcMain.handle('email-test', async (e, cfg) => {
+    const modul = emailModul();
+    if (typeof modul.otestujSmtp !== 'function') throw new Error('Tato verze serveru neumí ověřit spojení s e-mailovým serverem.');
+    return emailVysledek(await modul.otestujSmtp(emailKonfigurace(cfg)));
+});
+
+ipcMain.handle('email-zkusebni', async (e, cfg, komu) => {
+    const adresa = String(komu || '').trim();
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(adresa)) throw new Error('Zadejte platnou e-mailovou adresu, kam zkušební e-mail poslat.');
+    const modul = emailModul();
+    if (typeof modul.posliTestovaciEmail !== 'function') throw new Error('Tato verze serveru neumí poslat zkušební e-mail.');
+    return emailVysledek(await modul.posliTestovaciEmail(emailKonfigurace(cfg), adresa));
+});
+
+ipcMain.handle('email-dostupny', () => fs.existsSync(path.join(SLOZKA_SERVERU, 'email', 'index.js')));
+
+const GDPR_SOUBOR = path.join(path.dirname(SERVER_ENV_PATH), 'gdpr.txt');
+
+const GDPR_VYCHOZI_ZALOHA = `Správcem vašich osobních údajů je {firma}. Vaše jméno, kontaktní údaje, podpis a čas návštěvy zpracováváme kvůli evidenci návštěv a ochraně osob a majetku v areálu.
+
+Údaje uchováváme {lhuta} od vaší poslední návštěvy, potom je automaticky smažeme. Máte právo na přístup ke svým údajům, jejich opravu nebo výmaz – obraťte se prosím na recepci.`;
+
+ipcMain.handle('gdpr-vychozi', () => {
+    try {
+        const modul = require(path.join(SLOZKA_SERVERU, 'gdpr'));
+        if (modul && typeof modul.VYCHOZI_TEXT === 'string' && modul.VYCHOZI_TEXT.trim()) return modul.VYCHOZI_TEXT;
+    } catch (er) {}
+    return GDPR_VYCHOZI_ZALOHA;
+});
+
+ipcMain.handle('gdpr-cti', () => {
+    try { return fs.readFileSync(GDPR_SOUBOR, 'utf-8'); }
+    catch (er) { return ''; }
+});
+
+ipcMain.handle('gdpr-zapis', (e, text) => {
+    const obsah = String(text || '').replace(/\r\n/g, '\n').trim().slice(0, 4000);
+    const docasny = GDPR_SOUBOR + '.tmp';
+    fs.mkdirSync(path.dirname(GDPR_SOUBOR), { recursive: true });
+    fs.writeFileSync(docasny, obsah ? obsah + '\n' : '', 'utf-8');
+    fs.renameSync(docasny, GDPR_SOUBOR);
+    return true;
+});
+
 ipcMain.handle('autostart', (e, zapnout) => {
     app.setLoginItemSettings({ openAtLogin: !!zapnout });
     return app.getLoginItemSettings().openAtLogin;
@@ -2092,14 +2092,11 @@ ipcMain.handle('autostart', (e, zapnout) => {
 ipcMain.handle('autostart-stav', () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle('dokoncit-pruvodce', (e, spustitKiosek) => {
     zapisEnvFile(APP_ENV_PATH, { NAKONFIGUROVANO: 1 });
-<<<<<<< HEAD
-=======
     const oknoPruvodce = BrowserWindow.fromWebContents(e.sender);
     if (!spustitKiosek && oknoPruvodce && !oknoPruvodce.kiosekPoZavreni && !jeJenServer()) {
         oknoPruvodce.kiosekPoZavreni = true;
         oknoPruvodce.once('closed', () => { if (!hlavniOkno) vytvorKiosek(); });
     }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     const eaDok = ctiEnvFile(APP_ENV_PATH);
     if (eaDok.SPUSTIT_DB === '1') spustDatabazi();
     if (eaDok.SPUSTIT_SERVER === '1') spustServer();
@@ -2131,15 +2128,11 @@ function restartujAplikaci() {
     else app.relaunch();
     app.exit(0);
 }
-<<<<<<< HEAD
-ipcMain.handle('restart-aplikace', () => { restartujAplikaci(); });
-=======
 async function restartujAplikaciBezpecne() {
     try { await zastavServerAPockej(); } catch (e) {}
     restartujAplikaci();
 }
 ipcMain.handle('restart-aplikace', () => { restartujAplikaciBezpecne(); });
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 ipcMain.handle('otevri-odkaz', (e, url) => {
     url = String(url || '');
     if (/^https:\/\//i.test(url)) require('electron').shell.openExternal(url);
@@ -2484,8 +2477,6 @@ ipcMain.handle('over-heslo-spravy', async (e, heslo) => {
     catch (er) { throw new Error('Server je teď nedostupný, heslo nejde ověřit. Zkuste to za chvíli.'); }
 });
 
-<<<<<<< HEAD
-=======
 const PRUVODCE_POSTUP = path.join(KONFIG_DIR, 'pruvodce-postup.json');
 ipcMain.handle('pruvodce-postup-cti', () => {
     try { return JSON.parse(fs.readFileSync(PRUVODCE_POSTUP, 'utf-8')); }
@@ -2527,7 +2518,6 @@ ipcMain.handle('pruvodce-logo-prevezmi', (e, data) => {
     return { cesta: cil, nazev, dataUrl: logoDataUrl(cil) };
 });
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 function provedPovel(povel) {
     if (!povel || Date.now() - (povel.cas || 0) > 60000) return;
     console.log('povel ze spravy:', povel.akce);
@@ -2579,8 +2569,6 @@ ipcMain.handle('obnov-kiosek', () => {
     return false;
 });
 
-<<<<<<< HEAD
-=======
 function servisniPozadavek(argv) {
     const prepinace = {
         '--kiosek': 'kiosek', '--nastaveni': 'nastaveni', '--sprava': 'sprava', '--pruvodce': 'pruvodce',
@@ -2677,7 +2665,6 @@ ladeni.nastav({
 });
 if (zamekInstance) ladeni.zacni(KONFIG_DIR);
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 app.whenReady().then(() => {
     if (!zamekInstance) return;
     migrujStareEnv();
@@ -2696,31 +2683,18 @@ app.whenReady().then(() => {
 
     vytvorTray();
 
-<<<<<<< HEAD
-    const arg = process.argv.find(a => ['--pruvodce', '--sprava', '--server', '--nastaveni'].includes(a));
-    if (arg === '--pruvodce') { vytvorPruvodce(); return; }
-    if (arg === '--sprava') { otevriSpravu(); return; }
-    if (arg === '--server') { spustServer(); return; }
-    if (arg === '--nastaveni') { vytvorNastaveni(); return; }
-
-    if (!jeNakonfigurovano()) { vytvorPruvodce(); return; }
-=======
     const pozadavek = servisniPozadavek(process.argv).cil;
     if (pozadavek === 'pruvodce') { vytvorPruvodce(); return; }
     if (['sprava', 'server', 'nastaveni'].includes(pozadavek)) { spustSluzby(); otevriServisniCil(pozadavek); return; }
 
     if (!jeNakonfigurovano()) { vytvorPruvodce(); if (pozadavek === 'debug') ladeni.otevriLadeni(); return; }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
     const eaStart = ctiEnvFile(APP_ENV_PATH);
     if (eaStart.SPUSTIT_DB === '1') spustDatabazi();
     if (eaStart.SPUSTIT_SERVER === '1') spustServer();
     if (!jeJenServer()) vytvorKiosek();
     setTimeout(posliVzhledNaServer, 8000);
-<<<<<<< HEAD
-=======
     if (pozadavek) otevriServisniCil(pozadavek);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 });
 
 function ohlasVypnuti() {
@@ -2748,11 +2722,7 @@ function ohlasVypnuti() {
 
 let ukoncovani = false;
 app.on('before-quit', (udalost) => {
-<<<<<<< HEAD
-    if (ukoncovani) return;
-=======
     if (ukoncovani || !zamekInstance) return;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     ukoncovani = true;
     udalost.preventDefault();
     ohlasVypnuti().then(() => {
@@ -2761,3 +2731,61 @@ app.on('before-quit', (udalost) => {
     }).catch(() => {}).finally(() => app.exit(0));
 });
 app.on('window-all-closed', () => { if (!tray) app.quit(); });
+
+if (process.platform === 'darwin') {
+    app.setAboutPanelOptions({
+        applicationName: 'GuestBook',
+        applicationVersion: app.getVersion(),
+        version: '',
+        copyright: '© LINTECH, spol. s r.o.',
+        credits: 'Kniha návštěv pro recepci'
+    });
+    app.whenReady().then(() => {
+        if (!zamekInstance) return;
+        Menu.setApplicationMenu(Menu.buildFromTemplate([
+            {
+                label: 'GuestBook',
+                submenu: [
+                    { role: 'about', label: 'O aplikaci GuestBook' },
+                    { type: 'separator' },
+                    { role: 'hide', label: 'Skrýt GuestBook' },
+                    { role: 'hideOthers', label: 'Skrýt ostatní' },
+                    { role: 'unhide', label: 'Zobrazit vše' },
+                    { type: 'separator' },
+                    { role: 'quit', label: 'Ukončit GuestBook' }
+                ]
+            },
+            {
+                label: 'Úpravy',
+                submenu: [
+                    { role: 'undo', label: 'Zpět' },
+                    { role: 'redo', label: 'Znovu' },
+                    { type: 'separator' },
+                    { role: 'cut', label: 'Vyjmout' },
+                    { role: 'copy', label: 'Kopírovat' },
+                    { role: 'paste', label: 'Vložit' },
+                    { role: 'selectAll', label: 'Vybrat vše' }
+                ]
+            },
+            {
+                label: 'Okno',
+                submenu: [
+                    { role: 'minimize', label: 'Minimalizovat' },
+                    { role: 'zoom', label: 'Zvětšit' },
+                    { role: 'togglefullscreen', label: 'Celá obrazovka' },
+                    { type: 'separator' },
+                    { role: 'close', label: 'Zavřít okno' },
+                    { role: 'front', label: 'Vše do popředí' }
+                ]
+            }
+        ]));
+    });
+    app.on('activate', (udalost, viditelnaOkna) => {
+        if (!zamekInstance || viditelnaOkna) return;
+        const okna = BrowserWindow.getAllWindows();
+        if (okna.length) { okna[0].show(); okna[0].focus(); return; }
+        if (!jeNakonfigurovano()) vytvorPruvodce();
+        else if (jeJenServer()) otevriSpravu();
+        else vytvorKiosek();
+    });
+}

@@ -4,439 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<<<<<<< HEAD
-    <title>Správa návštěv · GuestBook</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --blue: #00205B;
-            --red: #EE2737;
-            --cyan: #67D2DF;
-            --ink: #454142;
-            --paper: #F4F6F9;
-            --line: #E3E8EF;
-            --ok: #1f9d55;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html {
-            font-size: 17px;
-        }
-
-        @media (max-width: 1100px) {
-            html {
-                font-size: 18px;
-            }
-        }
-
-        body {
-            margin: 0;
-            font-family: 'Funnel Display', 'Segoe UI', sans-serif;
-            background: var(--paper);
-            color: var(--ink);
-            font-size: 1rem;
-        }
-
-        header {
-            background: #fff;
-            border-bottom: 1px solid var(--line);
-            padding: 14px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        header b {
-            color: var(--blue);
-            font-size: 19px;
-            letter-spacing: .5px;
-        }
-
-        header .plus {
-            display: inline-block;
-            width: 11px;
-            height: 11px;
-            position: relative;
-            margin-left: 6px;
-            vertical-align: middle;
-        }
-
-        header .plus::before {
-            content: "";
-            position: absolute;
-            left: 46%;
-            top: 0;
-            width: 8%;
-            height: 100%;
-            background: linear-gradient(to bottom, var(--red) 0 38%, transparent 38% 62%, var(--red) 62% 100%);
-        }
-
-        header .plus::after {
-            content: "";
-            position: absolute;
-            top: 46%;
-            left: 0;
-            height: 8%;
-            width: 100%;
-            background: linear-gradient(to right, var(--red) 0 38%, transparent 38% 62%, var(--red) 62% 100%);
-        }
-
-        header button {
-            background: none;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 8px 14px;
-            font-family: inherit;
-            font-size: 13.5px;
-            color: var(--ink);
-            cursor: pointer;
-        }
-
-        nav {
-            display: flex;
-            gap: 8px;
-            padding: 12px 16px;
-            overflow-x: auto;
-            background: #fff;
-            border-bottom: 1px solid var(--line);
-        }
-
-        nav button {
-            flex-shrink: 0;
-            padding: 9px 16px;
-            border-radius: 8px;
-            border: 1px solid var(--line);
-            background: var(--paper);
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--ink);
-            cursor: pointer;
-            transition: border-color .12s, color .12s, background .12s;
-        }
-
-        nav button:not(.active):hover {
-            border-color: var(--blue);
-            color: var(--blue);
-        }
-
-        nav button.active {
-            background: var(--blue);
-            color: #fff;
-            border-color: var(--blue);
-        }
-
-        main {
-            padding: 16px;
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        section {
-            display: none;
-        }
-
-        section.active {
-            display: block;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .stat {
-            background: #fff;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 16px;
-            text-align: center;
-        }
-
-        .stat b {
-            display: block;
-            font-size: 30px;
-            color: var(--blue);
-        }
-
-        .stat span {
-            font-size: 12.5px;
-            color: #6b7482;
-        }
-
-        .card {
-            background: #fff;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 14px;
-        }
-
-        .card h3 {
-            margin: 0 0 10px;
-            color: var(--blue);
-            font-size: 16px;
-        }
-
-        .diag {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
-        .diag i {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #c3cad4;
-            flex-shrink: 0;
-        }
-
-        .diag.ok i {
-            background: var(--ok);
-        }
-
-        .diag.bad i {
-            background: var(--red);
-        }
-
-        .diag em {
-            margin-left: auto;
-            font-style: normal;
-            color: #6b7482;
-            font-size: 13px;
-            text-align: right;
-        }
-
-        .diag.ok em {
-            color: #0e6b39;
-        }
-
-        .diag.bad em {
-            color: #a11624;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13.5px;
-            background: #fff;
-        }
-
-        th,
-        td {
-            border: 1px solid var(--line);
-            padding: 8px 9px;
-            text-align: left;
-            vertical-align: middle;
-        }
-
-        th {
-            background: var(--blue);
-            color: #fff;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .tbl-wrap {
-            overflow-x: auto;
-            border-radius: 10px;
-            border: 1px solid var(--line);
-        }
-
-        img.sig {
-            height: 34px;
-            background: #fff;
-            border: 1px solid var(--line);
-            border-radius: 4px;
-        }
-
-        input[type=text],
-        input[type=search],
-        textarea {
-            width: 100%;
-            padding: 12px;
-            border: 1.5px solid var(--line);
-            border-radius: 9px;
-            font-family: inherit;
-            font-size: 15px;
-        }
-
-        button.b {
-            padding: 11px 18px;
-            border: none;
-            border-radius: 9px;
-            font-family: inherit;
-            font-size: 14.5px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: filter .12s, transform .12s;
-        }
-
-        button.b:hover {
-            filter: brightness(1.07);
-        }
-
-        button.b:active {
-            transform: translateY(1px);
-        }
-
-        .b-blue {
-            background: var(--blue);
-            color: #fff;
-        }
-
-        .b-red {
-            background: var(--red);
-            color: #fff;
-        }
-
-        .b-out {
-            background: #fff;
-            border: 1.5px solid var(--line);
-            color: var(--ink);
-        }
-
-        .b-green {
-            background: var(--ok);
-            color: #fff;
-        }
-
-        .page-item {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            background: #fff;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-        }
-
-        .page-item .nahled {
-            width: 74px;
-            height: 52px;
-            border: 1px solid var(--line);
-            border-radius: 6px;
-            background: var(--paper);
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            font-size: 10px;
-            color: #8a929e;
-        }
-
-        .page-item .nahled img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .page-item .txt {
-            flex: 1;
-            min-width: 0;
-            font-size: 13.5px;
-            color: #6b7482;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .page-item .akce {
-            display: flex;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-
-        .page-item .akce button {
-            padding: 8px 12px;
-            font-size: 12.5px;
-        }
-
-        #toast {
-            position: fixed;
-            bottom: 18px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: var(--blue);
-            color: #fff;
-            padding: 12px 22px;
-            border-radius: 10px;
-            font-size: 14px;
-            display: none;
-            z-index: 50;
-            box-shadow: 0 10px 30px rgba(0, 32, 91, .25);
-        }
-
-        dialog {
-            border: none;
-            border-radius: 14px;
-            padding: 0;
-            width: min(94vw, 560px);
-            box-shadow: 0 24px 60px rgba(0, 32, 91, .25);
-        }
-
-        dialog::backdrop {
-            background: rgba(0, 32, 91, .5);
-        }
-
-        dialog .inner {
-            padding: 22px;
-        }
-
-        dialog h3 {
-            margin: 0 0 10px;
-            color: var(--blue);
-        }
-
-        .radek-akce {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        #dlg-nahled { width: min(96vw, 1000px); }
-        #dlg-nahled .inner { display: flex; flex-direction: column; height: min(88vh, 780px); }
-        .nh-stage { flex: 1; min-height: 0; overflow-y: auto; background: #fff; border: 1px solid var(--line);
-            border-radius: 12px; padding: 30px 40px; }
-        .nh-stage.je-obrazek { padding: 14px; }
-        .nh-stage img { max-width: none !important; width: 100%; height: auto; display: block; border-radius: 8px;
-            box-shadow: 0 6px 24px rgba(0, 32, 91, .12); }
-        .nh-stage h1, .nh-stage h2, .nh-stage h3 { color: var(--blue); }
-        .nh-stage p { font-size: 16.5px; line-height: 1.7; }
-        .nh-listy { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-shrink: 0; }
-        .nh-prubeh { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-        .nh-prubeh small { color: #6b7482; font-weight: 600; letter-spacing: .3px; }
-        .nh-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
-        .nh-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--cyan));
-            border-radius: 99px; transition: width .25s ease; }
-
-        @media (max-width:640px) {
-
-            th,
-            td {
-                font-size: 12px;
-                padding: 6px;
-            }
-=======
     <meta name="robots" content="noindex, nofollow">
     <title>Správa návštěv · GuestBook</title>
     <link rel="stylesheet" href="/sprava/fonts/fonts.css">
@@ -1014,6 +581,82 @@
             .strana { flex-wrap: wrap; }
         }
 
+        .zalozky { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: -4px 0 22px; overflow-x: auto; scrollbar-width: none; }
+        .zalozky button { height: 44px; padding: 0 14px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: color .15s; }
+        .zalozky button .ik { width: 16px; height: 16px; }
+        .zalozky button:hover { color: var(--blue); }
+        .zalozky button[aria-selected="true"] { color: var(--blue); }
+        .zalozky button[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--red); }
+        .zalozky button:focus-visible { outline: none; box-shadow: inset var(--ring); border-radius: 8px; }
+        .zalozky .tecka { width: 7px; height: 7px; }
+        .zalozka[hidden] { display: none; }
+        .pole-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+        .pole-2.uzke { grid-template-columns: minmax(0, 1fr) 120px; }
+        .volba-radek { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 13px 0; border-bottom: 1px solid var(--line-2); }
+        .volba-radek:first-child { padding-top: 0; }
+        .volba-radek:last-child { border-bottom: none; padding-bottom: 0; }
+        .volba-radek > div { min-width: 0; }
+        .volba-radek b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+        .volba-radek small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--muted); font-family: var(--font-text); text-wrap: pretty; }
+        .volba-radek .akce-radek { flex-wrap: nowrap; flex-shrink: 0; }
+        .volba-radek input[type="time"].vstup { width: 104px; height: 36px; font-variant-numeric: tabular-nums; }
+        .pole .segment { align-self: flex-start; }
+        .vysledek:empty { display: none; }
+        .log-seznam { list-style: none; margin: 0; padding: 0; }
+        .log-seznam li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-2); font-size: 13.5px; }
+        .log-seznam li:last-child { border-bottom: none; }
+        .log-seznam time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; line-height: 1.3; }
+        .log-seznam b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .log-seznam small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-text); }
+        .log-seznam small.chyba { color: var(--bad-text); white-space: normal; }
+        .fronta-souhrn { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .nahled-obal { background: var(--paper); border-top: 1px solid var(--line-2); padding: 20px; display: flex; justify-content: center; border-radius: 0 0 var(--radius) var(--radius); }
+        .nahled-obal iframe { width: 100%; max-width: 720px; height: 620px; border: 1px solid var(--line); border-radius: 12px; background: #fff; display: block; transition: max-width .25s cubic-bezier(.2, .8, .2, 1); }
+        .nahled-obal.telefon iframe { max-width: 390px; }
+        .nahled-predmet { font-size: 13.5px; color: var(--muted); padding: 0 18px 14px; font-family: var(--font-text); }
+        .nahled-predmet b { color: var(--ink); font-family: var(--font); }
+        .gdpr-mrizka { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+        .gdpr-mrizka textarea.vstup { min-height: 420px; font-size: 13.5px; }
+        .gdpr-nahled { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fbfcfd; max-height: 420px; overflow: auto; font-family: var(--font-text); font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+        .gdpr-nahled h4 { margin: 0 0 10px; font-family: var(--font); font-size: 15px; color: var(--blue); text-wrap: balance; }
+        .gdpr-nahled p { margin: 0 0 10px; text-wrap: pretty; }
+        .gdpr-nahled p:last-child { margin-bottom: 0; }
+        .import-souhrn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 16px; }
+        .import-souhrn > div { padding: 12px 14px; }
+        .import-souhrn > div + div { border-left: 1px solid var(--line-2); }
+        .import-souhrn small { display: block; font-size: 12px; color: var(--muted); }
+        .import-souhrn b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--blue); margin-top: 2px; }
+        .import-tabulka { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+        .import-tabulka table.tabulka { font-size: 13px; }
+        .import-tabulka .tabulka td, .import-tabulka .tabulka th { padding: 8px 12px; }
+        .import-chyby { margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--bad-text); font-family: var(--font-text); max-height: 120px; overflow: auto; }
+        .import-chyby li + li { margin-top: 3px; }
+        .hostitel-ucel { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+        .tabulka.bez-hostitelu .sl-hostitel { display: none; }
+        @media (max-width: 1560px) { .tabulka:not(.bez-hostitelu) .sl-telefon { display: none; } }
+        .sl-hostitel .dva-radky b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tabulka tr.skryty .osoba-bunka { opacity: .55; }
+        .karta-hlava h2, .dialog-hlava h3, .prazdno h3 { text-wrap: balance; }
+        .karta-hlava p, .dialog-text, .napoveda-text, .pole small { text-wrap: pretty; }
+        .tabulka .prepinac { padding: 9px 4px; margin: -9px -4px; }
+        #em-odebrat { padding: 10px 6px; margin: -10px 0; }
+        .segment button .pocet { margin-left: 6px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+        .segment button[aria-pressed="true"] .pocet { color: color-mix(in srgb, var(--blue) 55%, #fff); }
+        .drawer-export { display: flex; flex-wrap: wrap; gap: 8px; }
+        .historie .cas .hostitel-ucel { max-width: 260px; }
+        .stav-sloupec { white-space: nowrap; }
+        @media (max-width: 1100px) {
+            .gdpr-mrizka { grid-template-columns: minmax(0, 1fr); }
+            .gdpr-mrizka textarea.vstup { min-height: 300px; }
+        }
+        @media (max-width: 680px) {
+            .pole-2, .pole-2.uzke { grid-template-columns: minmax(0, 1fr); }
+            .nahled-obal { padding: 12px; }
+            .import-souhrn b { font-size: 17px; }
+            .log-seznam li { grid-template-columns: minmax(0, 1fr) auto; }
+            .log-seznam time { grid-column: 1 / -1; }
+        }
+
         @media print {
             @page { size: A4 landscape; margin: 12mm; }
             body { background: #fff; font-size: 10pt; }
@@ -1035,243 +678,11 @@
             .stitek { background: none !important; padding: 0; height: auto; }
             .mini-statistiky { border: 1px solid #d6dbe3; margin-bottom: 10px; }
             .mini-statistiky b { font-size: 12pt; }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         }
     </style>
 </head>
 
 <body>
-<<<<<<< HEAD
-    <header>
-        <b id="gb-brand"><span id="gb-brand-text">Správa návštěv</span></b>
-        <button onclick="odhlasit()">Odhlásit</button>
-    </header>
-    <nav>
-        <button class="active" data-s="prehled" onclick="prepni(this)">Přehled</button>
-        <button data-s="budova" onclick="prepni(this)">V budově</button>
-        <button data-s="osoby" onclick="prepni(this)">Osoby</button>
-        <button data-s="dochazka" onclick="prepni(this)">Docházka</button>
-        <button data-s="pokyny" onclick="prepni(this)">Pokyny</button>
-        <button data-s="databaze" onclick="prepni(this)">Databáze</button>
-    </nav>
-    <main>
-        <section id="s-prehled" class="active">
-            <div class="stats">
-                <div class="stat"><b id="st-uvnitr">–</b><span>Právě v budově</span></div>
-                <div class="stat"><b id="st-osob">–</b><span>Registrovaných osob</span></div>
-                <div class="stat"><b id="st-fss">–</b><span>Uložených FSS</span></div>
-            </div>
-            <div class="card">
-                <h3>Stav systému</h3>
-                <div class="diag" id="d-server"><i></i>Server<em>–</em></div>
-                <div class="diag" id="d-db"><i></i>Databáze<em>–</em></div>
-                <div class="diag" id="d-kiosek"><i></i>Kiosek<em>–</em></div>
-                <div class="diag" id="d-tablet"><i></i>Podpisový tablet<em>–</em></div>
-                <div class="diag" id="d-fss"><i></i>FSS šifrování podpisů<em>–</em></div>
-                <div class="radek-akce">
-                    <button class="b b-blue" onclick="nactiPrehled()">Obnovit</button>
-                    <button class="b b-green" onclick="stahniZalohu()">Záloha databáze (SQL)</button>
-                </div>
-            </div>
-            <div class="card">
-                <h3>Adresa správy</h3>
-                <p style="margin:0 0 10px; font-size:13.5px; color:#6b7482;">Adresa tohoto panelu se náhodně mění (např.
-                    <code>/sprava_a8k2mfp3</code> → <code>/sprava_x93nq2rt</code>) a každá nová adresa se vypisuje do terminálu serveru a posílá do notifikací (Teams / webhook / e-mail podle nastavení).
-                    Nastavení se pamatuje i po restartu serveru.</p>
-                <div class="diag"><i></i>Aktuální adresa<em id="rot-adresa">–</em></div>
-                <div class="diag"><i></i>Rotace<em id="rot-stav">–</em></div>
-            </div>
-            <div class="card">
-                <h3>Aplikace GuestBook</h3>
-                <p style="margin:0 0 10px; font-size:13.5px; color:#6b7482;">Povely pro aplikaci běžící na počítači s
-                    kioskem. Provedou se do pár vteřin.</p>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button class="b b-blue" onclick="guestbookAkce('restart', 'Restartovat aplikaci GuestBook?')"><svg
-                            width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                            style="vertical-align:-2px; margin-right:6px;">
-                            <path d="M21 12a9 9 0 1 1-2.6-6.4" />
-                            <path d="M21 3v6h-6" />
-                        </svg>Restartovat GuestBook</button>
-                    <button class="b b-green" onclick="guestbookAkce('nastaveni')"><svg width="14" height="14"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                            stroke-linecap="round" stroke-linejoin="round"
-                            style="vertical-align:-2px; margin-right:6px;">
-                            <circle cx="12" cy="12" r="3" />
-                            <path
-                                d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.07 4.2l.06.06a1.7 1.7 0 0 0 1.87.34 1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87 1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z" />
-                        </svg>Otevřít Nastavení</button>
-                </div>
-                <div style="margin-top:8px; font-size:12.5px; color:#6b7482;" id="gb-akce-stav"></div>
-
-                <div class="diag" id="rot-odpocet-radek"><i></i>Do další změny<em id="rot-odpocet">–</em></div>
-                <div style="margin:12px 0 6px;">
-                    <label
-                        style="display:block; font-size:13px; font-weight:600; color:var(--ink); margin-bottom:6px;">Jak
-                        často měnit adresu</label>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        <select id="rot-interval" onchange="rotIntervalUpraven=true"
-                            style="flex:1; min-width:150px; padding:11px; border:1.5px solid var(--line); border-radius:9px; font-family:inherit; font-size:15px; background:#fff;">
-                            <option value="30">30 sekund</option>
-                            <option value="60">1 minuta</option>
-                            <option value="120">2 minuty</option>
-                            <option value="300">5 minut</option>
-                            <option value="600">10 minut</option>
-                            <option value="1800">30 minut</option>
-                            <option value="3600">1 hodina</option>
-                        </select>
-                        <button class="b b-blue" onclick="ulozInterval()">Uložit interval</button>
-                    </div>
-                </div>
-                <div class="radek-akce">
-                    <button class="b" id="rot-btn" onclick="prepniRotaci()">–</button>
-                </div>
-                <p style="margin:8px 0 0; font-size:12.5px; color:#a11624;" id="rot-poznamka"></p>
-            </div>
-        </section>
-
-        <section id="s-budova">
-            <div class="tbl-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Jméno</th>
-                            <th>Společnost</th>
-                            <th>Telefon</th>
-                            <th>Příchod</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody id="t-budova"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="s-osoby">
-            <div class="card" style="display:flex; gap:10px;">
-                <input type="search" id="hledat-osobu" placeholder="Hledat podle jména…" oninput="filtrujOsoby()">
-            </div>
-            <div class="tbl-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Jméno</th>
-                            <th>E-mail</th>
-                            <th>Telefon</th>
-                            <th>Společnost</th>
-                            <th>Podpis</th>
-                            <th>FSS</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody id="t-osoby"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="s-dochazka">
-            <div class="radek-akce" style="margin-bottom:10px;"><button class="b b-green" onclick="stahniCsv()">Stáhnout
-                    CSV</button></div>
-            <div class="tbl-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Návštěvník</th>
-                            <th>Stav</th>
-                            <th>Příchod</th>
-                            <th>Odchod</th>
-                            <th>Podpis</th>
-                            <th>FSS</th>
-                        </tr>
-                    </thead>
-                    <tbody id="t-dochazka"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="s-pokyny">
-            <div class="card">
-                <h3>Nová textová strana</h3>
-                <textarea id="novy-text" rows="3"
-                    placeholder="Např. Po areálu se pohybujte pouze v doprovodu…"></textarea>
-                <div class="radek-akce"><button class="b b-blue" onclick="pridejStranu()">Přidat stranu</button></div>
-            </div>
-            <div class="card">
-                <h3>Import PDF</h3>
-                <p style="margin:0 0 10px; font-size:13.5px; color:#6b7482;">Dokument se rozdělí na strany a přidá na
-                    konec. Jde nahrát i víc dokumentů po sobě.</p>
-                <label class="b b-blue" style="display:inline-block;">Vybrat PDF<input type="file" id="pdf-vstup"
-                        accept="application/pdf" style="display:none;" onchange="importujPdf(this)"></label>
-                <span id="pdf-stav" style="margin-left:10px; color:var(--blue); font-weight:600;"></span>
-            </div>
-            <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <h3 style="margin:0;">Strany, jak je uvidí návštěvník</h3>
-                    <div style="display:flex; gap:8px;">
-                        <button class="b b-blue" onclick="otevriNahled(0)">Náhled kiosku</button>
-                        <button class="b b-out" style="border-color:var(--red); color:var(--red);"
-                            onclick="smazVse()">Smazat vše</button>
-                    </div>
-                </div>
-                <div id="seznam-stran"></div>
-            </div>
-        </section>
-        <section id="s-databaze">
-            <div class="card">
-                <h3>Databáze</h3>
-                <p style="margin:0 0 10px; font-size:13.5px; color:#6b7482;">Přímý pohled na vlastní tabulky GuestBooku (Návštěvníci, Docházka, Pravidla) – i když databázový server obsahuje i jiné tabulky, sem se nedostanou. Dvojklikem na buňku
-                    ji upravíte, křížkem smažete řádek – mazání je nevratné. Dlouhá data (podpisy) se ukazují zkráceně.
-                </p>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
-                    <span id="db-tab-seznam" style="display:flex; gap:6px; flex-wrap:wrap;"></span>
-                    <span style="flex:1;"></span>
-                    <input type="text" id="db-hledat" placeholder="Hledat…"
-                        style="padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-family:inherit; font-size:13.5px;"
-                        onkeydown="if(event.key==='Enter')dbNacti(0)">
-                    <button class="b b-blue" onclick="dbNacti(0)">Hledat</button>
-                </div>
-                <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
-                    <b id="db-titulek" style="color:var(--blue);"></b>
-                    <span id="db-pocet" style="font-size:12.5px; color:#6b7482;"></span>
-                    <span style="flex:1;"></span>
-                    <button class="b" id="db-zpet" onclick="dbStrana(-1)" disabled>‹</button>
-                    <span id="db-strankovani" style="font-size:12.5px; color:#6b7482;"></span>
-                    <button class="b" id="db-vpred" onclick="dbStrana(1)" disabled>›</button>
-                </div>
-                <div style="overflow:auto; max-height:64vh; border:1px solid var(--line); border-radius:10px;">
-                    <table id="db-grid" style="min-width:600px;"></table>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <dialog id="dlg-uprava">
-        <div class="inner">
-            <h3>Úprava strany</h3>
-            <input type="hidden" id="up-id">
-            <textarea id="up-text" rows="7"></textarea>
-            <div class="radek-akce"><button class="b b-blue" onclick="ulozUpravu()">Uložit</button><button
-                    class="b b-out" onclick="document.getElementById('dlg-uprava').close()">Zrušit</button></div>
-        </div>
-    </dialog>
-
-    <dialog id="dlg-nahled">
-        <div class="inner">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-shrink:0;">
-                <h3 style="margin:0;">Bezpečnostní pokyny – takhle je uvidí návštěvník</h3>
-                <button class="b b-out" onclick="document.getElementById('dlg-nahled').close()">Zavřít</button>
-            </div>
-            <div class="nh-stage" id="nh-stage"></div>
-            <div class="nh-listy">
-                <button class="b" id="nh-zpet" onclick="nahledKrok(-1)">‹ Předchozí</button>
-                <div class="nh-prubeh">
-                    <small id="nh-pocitadlo"></small>
-                    <div class="nh-bar"><i id="nh-fill"></i></div>
-                </div>
-                <button class="b b-blue" id="nh-dal" onclick="nahledKrok(1)">Další ›</button>
-=======
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="i-prehled" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
         <symbol id="i-budova" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
@@ -1319,6 +730,9 @@
         <symbol id="i-trend-rovne" viewBox="0 0 24 24"><path d="M3 12h18"/><path d="m16 7 5 5-5 5"/></symbol>
         <symbol id="i-uzivatel-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
         <symbol id="i-odkaz" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="i-hostitel" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+        <symbol id="i-odeslat" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+        <symbol id="i-kiosek" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="14" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M9 7h6M9 11h4"/></symbol>
     </svg>
 
     <div class="app">
@@ -1336,6 +750,7 @@
             </nav>
             <div class="nav-skupina">Obsah a data</div>
             <nav class="nav">
+                <button data-sekce="hostitele"><svg class="ik"><use href="#i-hostitel"/></svg>Hostitelé</button>
                 <button data-sekce="pokyny"><svg class="ik"><use href="#i-pokyny"/></svg>Pokyny</button>
                 <button data-sekce="databaze"><svg class="ik"><use href="#i-databaze"/></svg>Databáze a zálohy</button>
             </nav>
@@ -1462,7 +877,8 @@
                                         <th class="zaskrt"><input type="checkbox" class="zaskrtavatko" id="bu-vse" aria-label="Vybrat všechny"></th>
                                         <th>Návštěvník</th>
                                         <th class="skryt-mobil">Společnost</th>
-                                        <th class="skryt-tablet">Telefon</th>
+                                        <th class="skryt-tablet sl-hostitel">Hostitel a účel</th>
+                                        <th class="skryt-tablet sl-telefon">Telefon</th>
                                         <th>Příchod</th>
                                         <th>Doba pobytu</th>
                                         <th class="akce"><span class="vizualne-skryte">Akce</span></th>
@@ -1557,6 +973,7 @@
                                     <tr>
                                         <th>Datum</th>
                                         <th>Návštěvník</th>
+                                        <th class="skryt-mobil sl-hostitel">Hostitel a účel</th>
                                         <th>Příchod</th>
                                         <th>Odchod</th>
                                         <th class="cislo">Doba</th>
@@ -1570,6 +987,40 @@
                         </div>
                         <div id="do-prazdno"></div>
                         <div class="strankovani" id="do-strankovani"></div>
+                    </div>
+                </section>
+
+                <section class="sekce" id="s-hostitele">
+                    <div id="ho-upozorneni"></div>
+                    <div class="karta">
+                        <div class="lista">
+                            <label class="hledani"><svg class="ik"><use href="#i-hledat"/></svg><input class="vstup" type="search" id="ho-hledat" placeholder="Hledat hostitele" autocomplete="off"><kbd>/</kbd></label>
+                            <div class="segment" id="ho-filtr" role="group" aria-label="Filtr hostitelů">
+                                <button data-f="vse" aria-pressed="true">Všichni</button>
+                                <button data-f="aktivni" aria-pressed="false">Na kiosku</button>
+                                <button data-f="neaktivni" aria-pressed="false">Skrytí</button>
+                            </div>
+                            <span class="mezera"></span>
+                            <button class="btn btn-sekundarni" id="ho-import"><svg class="ik"><use href="#i-nahrat"/></svg>Import CSV</button>
+                            <button class="btn btn-primarni" id="ho-pridat"><svg class="ik"><use href="#i-plus"/></svg>Přidat hostitele</button>
+                        </div>
+                        <div class="tabulka-obal">
+                            <table class="tabulka" id="ho-tabulka">
+                                <thead>
+                                    <tr>
+                                        <th>Hostitel</th>
+                                        <th class="skryt-mobil">Oddělení</th>
+                                        <th class="skryt-tablet">Telefon</th>
+                                        <th class="cislo skryt-mobil">Návštěv</th>
+                                        <th class="skryt-tablet">Poslední návštěva</th>
+                                        <th>Na kiosku</th>
+                                        <th class="akce"><span class="vizualne-skryte">Akce</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ho-telo"></tbody>
+                            </table>
+                        </div>
+                        <div id="ho-prazdno"></div>
                     </div>
                 </section>
 
@@ -1640,8 +1091,9 @@
                             <div class="karta-telo">
                                 <dl class="info-radky" id="db-info"></dl>
                             </div>
-                            <div class="karta-pata">
-                                <span id="db-posledni-zaloha" style="font-size:13px;color:var(--muted);flex:1 1 200px"></span>
+                            <div class="karta-pata" style="justify-content:flex-end">
+                                <span id="db-posledni-zaloha" style="font-size:13px;color:var(--muted);flex:1 1 100%"></span>
+                                <button class="btn btn-sekundarni" id="db-zaloha-soubor" hidden><svg class="ik"><use href="#i-stahnout"/></svg>Soubor databáze (.db)</button>
                                 <button class="btn btn-primarni" data-zaloha><svg class="ik"><use href="#i-stahnout"/></svg>Stáhnout zálohu (SQL)</button>
                             </div>
                         </div>
@@ -1680,6 +1132,12 @@
                 </section>
 
                 <section class="sekce" id="s-nastaveni">
+                    <div class="zalozky" role="tablist" aria-label="Části nastavení" id="na-zalozky">
+                        <button role="tab" id="zt-system" data-zalozka="system" aria-controls="za-system" aria-selected="true"><svg class="ik"><use href="#i-zamek"/></svg>Přístup a systém</button>
+                        <button role="tab" id="zt-email" data-zalozka="email" aria-controls="za-email" aria-selected="false" tabindex="-1"><svg class="ik"><use href="#i-mail"/></svg>E-maily<span class="tecka" id="zt-email-tecka" hidden></span></button>
+                        <button role="tab" id="zt-kiosek" data-zalozka="kiosek" aria-controls="za-kiosek" aria-selected="false" tabindex="-1"><svg class="ik"><use href="#i-kiosek"/></svg>Kiosek a GDPR</button>
+                    </div>
+                    <div class="zalozka" id="za-system" role="tabpanel" aria-labelledby="zt-system">
                     <div class="mrizka mrizka-2">
                         <div class="karta">
                             <div class="karta-hlava">
@@ -1733,11 +1191,13 @@
                                         <button data-k="none" aria-pressed="true">Vypnuto</button>
                                         <button data-k="teams" aria-pressed="false">Microsoft Teams</button>
                                         <button data-k="webhook" aria-pressed="false">Webhook</button>
+                                        <button data-k="email" aria-pressed="false">E-mail</button>
                                     </div>
                                     <label class="pole" data-pro="teams"><span>Adresa příchozího webhooku Teams</span><input class="vstup" id="na-teams" type="url" placeholder="https://…" autocomplete="off"><small id="na-teams-pozn"></small></label>
                                     <label class="pole" data-pro="webhook"><span>Adresa webhooku</span><input class="vstup" id="na-webhook" type="url" placeholder="https://…" autocomplete="off"><small id="na-webhook-pozn"></small></label>
                                     <label class="pole" data-pro="webhook"><span>Sdílené tajemství pro podpis (HMAC-SHA256)</span><input class="vstup" id="na-tajemstvi" type="password" autocomplete="new-password"><small id="na-tajemstvi-pozn">Nepovinné. Zprávy pak nesou hlavičku X-Guestbook-Signature.</small></label>
                                     <p class="napoveda-text" data-pro="none">Oznámení jsou vypnutá. Stav systému uvidíte jen zde ve správě.</p>
+                                    <p class="napoveda-text" data-pro="email" id="na-email-pozn"></p>
                                     <div id="na-oznameni-ro"></div>
                                 </div>
                             </div>
@@ -1805,6 +1265,254 @@
                                 </div>
                             </div>
                             <div class="karta-telo"><div class="zkratky" id="na-zkratky"></div></div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div class="zalozka" id="za-email" role="tabpanel" aria-labelledby="zt-email" hidden>
+                        <div id="em-ro"></div>
+                        <div class="mrizka mrizka-2">
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-mail"/></svg>Poštovní server</h2>
+                                        <p>Schránka, ze které GuestBook posílá e-maily. Stačí běžný účet, například recepce@vasefirma.cz.</p>
+                                    </div>
+                                    <span id="em-stav"></span>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="formular-mrizka">
+                                        <div class="pole">
+                                            <span>Poskytovatel</span>
+                                            <div class="segment" id="em-predvolba" role="group" aria-label="Poskytovatel e-mailu">
+                                                <button data-p="microsoft365" aria-pressed="false">Microsoft 365</button>
+                                                <button data-p="gmail" aria-pressed="false">Gmail</button>
+                                                <button data-p="seznam" aria-pressed="false">Seznam</button>
+                                                <button data-p="vlastni" aria-pressed="false">Jiný server</button>
+                                            </div>
+                                            <small id="em-predvolba-tip"></small>
+                                        </div>
+                                        <div class="pole-2 uzke">
+                                            <label class="pole"><span>Server SMTP</span><input class="vstup" id="em-host" placeholder="smtp.vasefirma.cz" autocomplete="off" spellcheck="false" maxlength="253"></label>
+                                            <label class="pole"><span>Port</span><input class="vstup" id="em-port" type="number" min="1" max="65535" inputmode="numeric" placeholder="587"></label>
+                                        </div>
+                                        <label class="pole"><span>Zabezpečení</span>
+                                            <select class="vstup" id="em-zabezpeceni">
+                                                <option value="starttls">STARTTLS – obvykle port 587</option>
+                                                <option value="ssl">SSL/TLS – obvykle port 465</option>
+                                                <option value="zadne">Bez šifrování – jen ve vnitřní síti</option>
+                                            </select>
+                                        </label>
+                                        <div class="pole-2">
+                                            <label class="pole"><span>Přihlašovací jméno</span><input class="vstup" id="em-uzivatel" autocomplete="off" spellcheck="false" maxlength="320" placeholder="recepce@vasefirma.cz"></label>
+                                            <label class="pole"><span>Heslo</span><input class="vstup" id="em-heslo" type="password" autocomplete="new-password" maxlength="500"><small id="em-heslo-pozn"></small></label>
+                                        </div>
+                                        <label class="pole"><span>Adresa odesílatele</span><input class="vstup" id="em-odesilatel" type="text" autocomplete="off" spellcheck="false" maxlength="320" placeholder="recepce@vasefirma.cz"><small>Z této adresy e-maily přijdou. U Microsoft 365 a Gmailu musí patřit přihlášenému účtu.</small></label>
+                                        <div class="vysledek" id="em-vysledek" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                                <div class="karta-pata">
+                                    <button class="btn btn-sekundarni" id="em-test-spojeni"><svg class="ik"><use href="#i-sit"/></svg>Otestovat spojení</button>
+                                    <button class="odkaz" id="em-odebrat" style="color:var(--bad-text);font-size:13.5px">Odebrat nastavení</button>
+                                    <span style="flex:1"></span>
+                                    <button class="btn btn-primarni" id="em-ulozit-server">Uložit server</button>
+                                </div>
+                            </div>
+
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-zvonek"/></svg>Kdy posílat e-maily</h2>
+                                        <p>E-maily nesou logo a barvy nastavené v aplikaci GuestBook.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="volba-radek">
+                                        <div><b>Hostiteli při příchodu návštěvy</b><small id="em-hostitel-pozn">Hostitel vybraný na kiosku dostane e-mail, že na něj návštěva čeká na recepci.</small></div>
+                                        <label class="prepinac"><input type="checkbox" id="em-hostitel"><i></i><span class="vizualne-skryte">E-mail hostiteli</span></label>
+                                    </div>
+                                    <div class="volba-radek">
+                                        <div><b>Potvrzení návštěvníkovi</b><small>Shrnutí návštěvy a informace o zpracování osobních údajů na e-mail zadaný při registraci.</small></div>
+                                        <label class="prepinac"><input type="checkbox" id="em-navstevnik"><i></i><span class="vizualne-skryte">E-mail návštěvníkovi</span></label>
+                                    </div>
+                                    <div class="volba-radek">
+                                        <div><b>Denní přehled pro recepci</b><small id="em-prehled-pozn">Souhrn návštěv za předchozí den.</small></div>
+                                        <div class="akce-radek">
+                                            <input class="vstup" type="time" id="em-cas" aria-label="Čas odeslání denního přehledu" step="300">
+                                            <label class="prepinac"><input type="checkbox" id="em-prehled"><i></i><span class="vizualne-skryte">Denní přehled</span></label>
+                                        </div>
+                                    </div>
+                                    <div class="volba-radek" style="display:block">
+                                        <label class="pole"><span>Adresy recepce</span><textarea class="vstup" id="em-recepce" rows="2" spellcheck="false" placeholder="recepce@vasefirma.cz, vratnice@vasefirma.cz"></textarea><small>Sem chodí denní přehled a upozornění na výpadky, pokud jsou oznámení nastavena na e-mail. Více adres oddělte čárkou.</small></label>
+                                    </div>
+                                </div>
+                                <div class="karta-pata">
+                                    <button class="btn btn-sekundarni" id="em-prehled-ted"><svg class="ik"><use href="#i-odeslat"/></svg>Poslat přehled teď</button>
+                                    <span id="em-posledni-prehled" style="font-size:12.5px;color:var(--muted)"></span>
+                                    <span style="flex:1"></span>
+                                    <button class="btn btn-primarni" id="em-ulozit-volby">Uložit</button>
+                                </div>
+                            </div>
+
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-hodiny"/></svg>Odeslané e-maily</h2>
+                                        <p>Když poštovní server e-mail nepřijme, GuestBook to zkusí znovu za 1, 5 a 15 minut, za hodinu a za 3 hodiny.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="fronta-souhrn" id="em-fronta-souhrn"></div>
+                                    <ul class="log-seznam" id="em-log"></ul>
+                                </div>
+                                <div class="karta-pata">
+                                    <button class="btn btn-sekundarni btn-maly" id="em-fronta-znovu"><svg class="ik"><use href="#i-obnovit"/></svg>Odeslat čekající teď</button>
+                                    <button class="btn btn-nebezpecne-obrys btn-maly" id="em-fronta-zahodit"><svg class="ik"><use href="#i-kos"/></svg>Zahodit čekající</button>
+                                </div>
+                            </div>
+
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-odeslat"/></svg>Zkušební e-mail</h2>
+                                        <p>Ověří celou cestu od serveru až do schránky příjemce.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="formular-mrizka">
+                                        <label class="pole"><span>Komu poslat</span><input class="vstup" id="em-test-komu" type="email" autocomplete="email" spellcheck="false" placeholder="vas.email@vasefirma.cz"></label>
+                                        <p class="napoveda-text">Pokud e-mail do pár minut nedorazí, podívejte se do složky nevyžádané pošty. U firemních schránek může e-mail zdržet kontrola spamu.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-pata">
+                                    <span style="flex:1"></span>
+                                    <button class="btn btn-primarni" id="em-test-poslat"><svg class="ik"><use href="#i-odeslat"/></svg>Odeslat zkušební e-mail</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="karta" style="margin-top:20px">
+                            <div class="karta-hlava">
+                                <div>
+                                    <h2><svg class="ik"><use href="#i-oko"/></svg>Náhled e-mailů</h2>
+                                    <p>Ukázková data, skutečné logo a barvy. Takto e-maily uvidí příjemci.</p>
+                                </div>
+                                <div class="segment" id="em-nahled-sirka" role="group" aria-label="Šířka náhledu">
+                                    <button data-s="pocitac" aria-pressed="true">Počítač</button>
+                                    <button data-s="telefon" aria-pressed="false">Telefon</button>
+                                </div>
+                            </div>
+                            <div class="lista" style="padding-top:0">
+                                <div class="segment" id="em-nahled-typ" role="group" aria-label="Typ e-mailu">
+                                    <button data-t="hostitel" aria-pressed="true">Hostiteli</button>
+                                    <button data-t="navstevnik" aria-pressed="false">Návštěvníkovi</button>
+                                    <button data-t="prehled" aria-pressed="false">Denní přehled</button>
+                                    <button data-t="hlaseni" aria-pressed="false">Upozornění</button>
+                                    <button data-t="test" aria-pressed="false">Zkušební</button>
+                                </div>
+                            </div>
+                            <div class="nahled-predmet" id="em-nahled-predmet"></div>
+                            <div class="nahled-obal" id="em-nahled-obal"><iframe id="em-nahled" title="Náhled e-mailu" sandbox="" loading="lazy"></iframe></div>
+                        </div>
+                    </div>
+
+                    <div class="zalozka" id="za-kiosek" role="tabpanel" aria-labelledby="zt-kiosek" hidden>
+                        <div id="ki-ro"></div>
+                        <div class="mrizka mrizka-2">
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-kiosek"/></svg>Registrace na kiosku</h2>
+                                        <p>Co návštěvník vyplňuje navíc ke jménu, kontaktu a podpisu.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="formular-mrizka">
+                                        <div class="pole">
+                                            <span>Koho návštěvník navštěvuje</span>
+                                            <div class="segment" id="ki-hostitel" role="group" aria-label="Výběr hostitele na kiosku">
+                                                <button data-r="vypnuto" aria-pressed="false">Neptat se</button>
+                                                <button data-r="volitelny" aria-pressed="false">Nepovinné</button>
+                                                <button data-r="povinny" aria-pressed="false">Povinné</button>
+                                            </div>
+                                            <small id="ki-hostitel-pozn"></small>
+                                        </div>
+                                        <div class="pole">
+                                            <span>Účel návštěvy</span>
+                                            <div class="segment" id="ki-ucel" role="group" aria-label="Účel návštěvy na kiosku">
+                                                <button data-r="vypnuto" aria-pressed="false">Neptat se</button>
+                                                <button data-r="volitelny" aria-pressed="false">Nepovinné</button>
+                                                <button data-r="povinny" aria-pressed="false">Povinné</button>
+                                            </div>
+                                            <small>Krátký text, například „Jednání“ nebo „Servis vzduchotechniky“.</small>
+                                        </div>
+                                        <div class="volba-radek" style="padding-bottom:0">
+                                            <div><b>Tisk štítku pro návštěvníka</b><small>Po registraci kiosek vytiskne jmenovku na připojené tiskárně štítků.</small></div>
+                                            <label class="prepinac"><input type="checkbox" id="ki-stitek"><i></i><span class="vizualne-skryte">Tisk štítku</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="karta-pata">
+                                    <span style="font-size:12.5px;color:var(--muted)">Kiosek změnu načte do minuty.</span>
+                                    <span style="flex:1"></span>
+                                    <button class="btn btn-primarni" id="ki-ulozit">Uložit</button>
+                                </div>
+                            </div>
+
+                            <div class="karta">
+                                <div class="karta-hlava">
+                                    <div>
+                                        <h2><svg class="ik"><use href="#i-stit"/></svg>Uchovávání údajů</h2>
+                                        <p>Návštěvy a osoby starší než zvolená lhůta se mažou, aby evidence odpovídala GDPR.</p>
+                                    </div>
+                                </div>
+                                <div class="karta-telo">
+                                    <div class="formular-mrizka">
+                                        <label class="pole"><span>Jak dlouho údaje uchovávat</span>
+                                            <select class="vstup" id="ki-lhuta">
+                                                <option value="30">1 měsíc</option>
+                                                <option value="90">3 měsíce</option>
+                                                <option value="180">6 měsíců</option>
+                                                <option value="365">1 rok</option>
+                                                <option value="730">2 roky</option>
+                                                <option value="1095">3 roky</option>
+                                                <option value="1825">5 let</option>
+                                            </select>
+                                        </label>
+                                        <div class="volba-radek" style="padding-bottom:0">
+                                            <div><b>Mazat automaticky</b><small>Každý den smaže návštěvy starší než lhůta, podpisy k nim a osoby, které od té doby nepřišly.</small></div>
+                                            <label class="prepinac"><input type="checkbox" id="ki-auto"><i></i><span class="vizualne-skryte">Mazat automaticky</span></label>
+                                        </div>
+                                        <dl class="info-radky" id="ki-gdpr-info"></dl>
+                                    </div>
+                                </div>
+                                <div class="karta-pata">
+                                    <button class="btn btn-nebezpecne-obrys" id="ki-smazat-ted"><svg class="ik"><use href="#i-kos"/></svg>Smazat prošlé údaje teď</button>
+                                    <span style="flex:1"></span>
+                                    <button class="btn btn-primarni" id="ki-gdpr-ulozit">Uložit</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="karta" style="margin-top:20px">
+                            <div class="karta-hlava">
+                                <div>
+                                    <h2><svg class="ik"><use href="#i-pokyny"/></svg>Informace o zpracování osobních údajů</h2>
+                                    <p>Text vidí návštěvník na kiosku před registrací a v potvrzovacím e-mailu. Značky {firma} a {lhuta} se doplní samy.</p>
+                                </div>
+                                <span id="ki-text-stav"></span>
+                            </div>
+                            <div class="karta-telo">
+                                <div class="gdpr-mrizka">
+                                    <label class="pole"><span>Text</span><textarea class="vstup" id="ki-text" spellcheck="true" maxlength="20000"></textarea><small>První řádek je nadpis. Prázdný řádek odděluje odstavce.</small></label>
+                                    <div class="pole"><span>Jak ho uvidí návštěvník</span><div class="gdpr-nahled" id="ki-text-nahled"></div></div>
+                                </div>
+                            </div>
+                            <div class="karta-pata">
+                                <button class="btn btn-sekundarni" id="ki-text-vychozi"><svg class="ik"><use href="#i-obnovit"/></svg>Vrátit výchozí text</button>
+                                <span style="flex:1"></span>
+                                <button class="btn btn-primarni" id="ki-text-ulozit">Uložit text</button>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -1890,364 +1598,10 @@
                     <div class="prubeh"><i id="nh-fill"></i></div>
                 </div>
                 <button class="btn btn-primarni" id="nh-dal">Další<svg class="ik"><use href="#i-vpravo"/></svg></button>
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             </div>
         </div>
     </dialog>
 
-<<<<<<< HEAD
-    <dialog id="dlg-potvrzeni">
-        <div class="inner">
-            <h3 id="pt-titulek">Opravdu?</h3>
-            <p id="pt-text" style="color:#6b7482;"></p>
-            <div class="radek-akce"><button class="b b-red" id="pt-ano">Ano</button><button class="b b-out"
-                    onclick="document.getElementById('dlg-potvrzeni').close()">Zpět</button></div>
-        </div>
-    </dialog>
-
-    <div id="toast"></div>
-
-    <script>
-        const TOKEN = sessionStorage.getItem('t') || new URLSearchParams(location.search).get('t') || '';
-        if (new URLSearchParams(location.search).get('t')) {
-            sessionStorage.setItem('t', TOKEN);
-            history.replaceState(null, '', location.pathname);
-        }
-        if (!TOKEN) location.href = location.pathname.replace(/\/panel$/, '');
-
-        async function volej(cesta, options = {}) {
-            const r = await fetch(cesta, { ...options, headers: { 'Content-Type': 'application/json', 'X-Admin-Token': TOKEN, ...(options.headers || {}) } });
-            if (r.status === 401) { sessionStorage.removeItem('t'); location.href = location.pathname.replace(/\/panel$/, ''); throw new Error('Odhlášeno'); }
-            const d = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error(d.error || 'Chyba serveru');
-            return d;
-        }
-        function toast(text) {
-            const t = document.getElementById('toast');
-            t.innerText = text; t.style.display = 'block';
-            clearTimeout(t._tm); t._tm = setTimeout(() => t.style.display = 'none', 2600);
-        }
-        function esc(s) { const d = document.createElement('div'); d.innerText = s == null ? '' : String(s); return d.innerHTML; }
-        function potvrd(titulek, text, cb) {
-            document.getElementById('pt-titulek').innerText = titulek;
-            document.getElementById('pt-text').innerText = text;
-            const btn = document.getElementById('pt-ano');
-            btn.onclick = () => { document.getElementById('dlg-potvrzeni').close(); cb(); };
-            document.getElementById('dlg-potvrzeni').showModal();
-        }
-
-        function prepni(btn) {
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('main section').forEach(s => s.classList.remove('active'));
-            document.getElementById('s-' + btn.dataset.s).classList.add('active');
-            ({ prehled: nactiPrehled, budova: nactiBudovu, osoby: nactiOsoby, dochazka: nactiDochazku, pokyny: nactiStrany, databaze: dbTabulky })[btn.dataset.s]();
-        }
-        function odhlasit() { sessionStorage.removeItem('t'); location.href = location.pathname.replace(/\/panel$/, ''); }
-
-        async function nactiPrehled() {
-            try {
-                const h = await volej('/api/health');
-                const nastav = (id, ok, text) => {
-                    const el = document.getElementById(id);
-                    el.classList.remove('ok', 'bad'); el.classList.add(ok ? 'ok' : 'bad');
-                    el.querySelector('em').innerText = text;
-                };
-                nastav('d-server', true, 'běží');
-                nastav('d-db', h.db, h.db ? 'připojena' : (h.dbChyba || 'nedostupná'));
-                nastav('d-fss', h.fssSifrovani, h.fssSifrovani ? 'aktivní (AES-256-GCM)' : 'chybí platný klíč');
-                if (h.kiosek && h.kiosek.cas) {
-                    const stariSek = Math.round((Date.now() - h.kiosek.cas) / 1000);
-                    const bezi = stariSek < 75;
-                    nastav('d-kiosek', bezi, bezi ? 'běží' : `nehlásí se (naposledy před ${stariSek < 120 ? stariSek + ' s' : Math.round(stariSek / 60) + ' min'})`);
-                    if (bezi) nastav('d-tablet', !!h.kiosek.tablet, h.kiosek.tablet ? 'připojen' : 'odpojen');
-                    else nastav('d-tablet', false, 'neznámý stav (kiosek se nehlásí)');
-                } else if (h.kiosek && h.kiosek.vypnuto) {
-                    nastav('d-kiosek', false, 'vypnutý');
-                    nastav('d-tablet', false, 'neznámý stav (kiosek je vypnutý)');
-                } else {
-                    nastav('d-kiosek', false, 'zatím se nehlásí');
-                    nastav('d-tablet', false, 'neznámý stav');
-                }
-                if (h.statistiky) {
-                    document.getElementById('st-uvnitr').innerText = h.statistiky.uvnitr;
-                    document.getElementById('st-osob').innerText = h.statistiky.cleni;
-                    document.getElementById('st-fss').innerText = h.statistiky.fssPocet;
-                }
-                nactiRotaci();
-            } catch (e) { toast(e.message); }
-        }
-
-        let rotOdpocetTimer = null;
-        let rotOdpocetDo = 0;       
-        let rotIntervalUpraven = false;
-
-        function formatCas(ms) {
-            if (ms == null) return '–';
-            const s = Math.max(0, Math.round(ms / 1000));
-            const m = Math.floor(s / 60), zb = s % 60;
-            if (m > 0) return `${m} min ${String(zb).padStart(2, '0')} s`;
-            return `${zb} s`;
-        }
-
-        function spustOdpocet() {
-            clearInterval(rotOdpocetTimer);
-            rotOdpocetTimer = setInterval(() => {
-                const el = document.getElementById('rot-odpocet');
-                if (!el) return;
-                if (!rotOdpocetDo) { el.innerText = '–'; return; }
-                const zbyva = rotOdpocetDo - Date.now();
-                if (zbyva <= 0) {
-                    el.innerText = 'mění se…';
-                    clearInterval(rotOdpocetTimer);
-                    setTimeout(nactiRotaci, 900);
-                } else {
-                    el.innerText = formatCas(zbyva);
-                }
-            }, 1000);
-        }
-
-        async function nactiRotaci() {
-            try {
-                const s = await volej('/api/admin/rotace-stav');
-                document.getElementById('rot-adresa').innerText = s.aktualniAdminPath;
-                document.getElementById('rot-stav').innerText = s.rotaceZapnuta
-                    ? `zapnutá (každých ${formatCas(s.intervalMs)})` : 'vypnutá';
-
-                const btn = document.getElementById('rot-btn');
-                btn.innerText = s.rotaceZapnuta ? 'Zastavit náhodné generování adresy' : 'Znovu zapnout náhodné generování';
-                btn.className = 'b ' + (s.rotaceZapnuta ? 'b-red' : 'b-green');
-
-                const sel = document.getElementById('rot-interval');
-                if (sel && !rotIntervalUpraven) {
-                    const val = String(s.intervalSekund);
-                    if ([...sel.options].some(o => o.value === val)) sel.value = val;
-                }
-
-                document.getElementById('rot-odpocet-radek').style.display = s.rotaceZapnuta ? '' : 'none';
-                if (s.rotaceZapnuta && s.zbyvaMs != null) {
-                    rotOdpocetDo = Date.now() + s.zbyvaMs;
-                    spustOdpocet();
-                } else {
-                    rotOdpocetDo = 0;
-                    clearInterval(rotOdpocetTimer);
-                }
-
-                document.getElementById('rot-poznamka').innerText = s.rotaceZapnuta
-                    ? ''
-                    : 'Rotace je vypnutá – adresa se nemění. Uložte si ji, jinak ji najdete jen v terminálu serveru nebo v notifikacích.';
-            } catch (e) {}
-        }
-
-        async function ulozInterval() {
-            const sel = document.getElementById('rot-interval');
-            const sek = Number(sel.value);
-            try {
-                const r = await volej('/api/admin/rotace-prepni', { method: 'POST', body: JSON.stringify({ intervalSekund: sek }) });
-                rotIntervalUpraven = false;
-                toast('Interval uložen: ' + formatCas(r.intervalMs) + '.');
-                nactiRotaci();
-            } catch (e) { toast(e.message); }
-        }
-
-        async function prepniRotaci() {
-            try {
-                const s = await volej('/api/admin/rotace-stav');
-                const zapnout = !s.rotaceZapnuta;
-                const akce = async () => {
-                    const r = await volej('/api/admin/rotace-prepni', { method: 'POST', body: JSON.stringify({ zapnuto: zapnout }) });
-                    toast(r.rotaceZapnuta ? 'Rotace adresy zapnuta.' : 'Rotace adresy zastavena.');
-                    nactiRotaci();
-                };
-                if (!zapnout) {
-                    potvrd('Zastavit rotaci adresy?', 'Adresa správy se přestane náhodně měnit a zůstane na ' + s.aktualniAdminPath + '. Poznamenejte si ji.', akce);
-                } else { akce(); }
-            } catch (e) { toast(e.message); }
-        }
-
-        async function nactiBudovu() {
-            try {
-                const v = await volej('/api/nacti-aktivni');
-                document.getElementById('t-budova').innerHTML = v.map(x =>
-                    `<tr><td><b>${esc(x.jmeno)}</b></td><td>${esc(x.spolecnost || '–')}</td><td>${esc(x.telefon || '–')}</td><td>${esc(x.cas)}</td>
-            <td><button class="b b-red" style="padding:7px 12px; font-size:12.5px;" onclick="odhlasOsobu(${Number(x.dochazka_id)}, '${esc(x.jmeno)}')">Odhlásit</button></td></tr>`).join('')
-                    || '<tr><td colspan="5" style="text-align:center; color:#8a929e;">Nikdo tu teď není.</td></tr>';
-            } catch (e) { toast(e.message); }
-        }
-        function odhlasOsobu(id, jmeno) {
-            potvrd('Odhlásit z budovy?', jmeno + ' bude označen(a) jako odešlý.', async () => {
-                try { await volej('/api/zaznamenej-odchod', { method: 'POST', body: JSON.stringify({ dochazkaId: id }) }); toast('Odhlášeno.'); nactiBudovu(); }
-                catch (e) { toast(e.message); }
-            });
-        }
-
-        let vsechnyOsoby = [];
-        async function nactiOsoby() {
-            try {
-                vsechnyOsoby = await volej('/api/nacti-vsechny-cleny');
-                vykresliOsoby(vsechnyOsoby);
-            } catch (e) { toast(e.message); }
-        }
-        function vykresliOsoby(v) {
-            document.getElementById('t-osoby').innerHTML = v.map(o =>
-                `<tr><td>${o.id}</td><td><b>${esc(o.jmeno)}</b></td><td>${esc(o.email)}</td><td>${esc(o.telefon || '–')}</td><td>${esc(o.spolecnost || '–')}</td>
-        <td>${o.podpis_base64 ? `<img class="sig" src="${o.podpis_base64}">` : '–'}</td>
-        <td>${o.ma_fss || o.podpis_base64 ? `<button class="b" style="padding:6px 11px; font-size:12px;" onclick="ukazPodpis('navstevnik', ${o.id})">Podpis${o.ma_fss ? ' + FSS' : ''}</button>` : '–'}</td>
-        <td><button class="b b-red" style="padding:7px 12px; font-size:12.5px;" onclick="smazOsobu(${o.id}, '${esc(o.jmeno)}')">Smazat</button></td></tr>`).join('')
-                || '<tr><td colspan="8" style="text-align:center; color:#8a929e;">Žádné osoby.</td></tr>';
-        }
-        function filtrujOsoby() {
-            const q = document.getElementById('hledat-osobu').value.trim().toLowerCase();
-            vykresliOsoby(!q ? vsechnyOsoby : vsechnyOsoby.filter(o => (o.jmeno || '').toLowerCase().includes(q)));
-        }
-        function smazOsobu(id, jmeno) {
-            potvrd('Smazat osobu?', jmeno + ' a celá jeho/její docházka i podpisy budou trvale odstraněny.', async () => {
-                try { await volej('/api/smaz-osobu', { method: 'POST', body: JSON.stringify({ id }) }); toast('Smazáno.'); nactiOsoby(); }
-                catch (e) { toast(e.message); }
-            });
-        }
-
-        async function nactiDochazku() {
-            try {
-                const v = await volej('/api/nacti-dochazku');
-                document.getElementById('t-dochazka').innerHTML = v.map(d =>
-                    `<tr><td>${d.id}</td><td><b>${esc(d.jmeno)}</b></td><td>${esc(d.stav)}</td><td>${esc(String(d.cas_prichodu))}</td><td>${d.cas_odchodu ? esc(String(d.cas_odchodu)) : '–'}</td>
-            <td>${d.podpis_vstup_base64 ? '<span style="color:var(--ok);">uložen</span>' : '–'}</td>
-            <td>${d.ma_fss || d.podpis_vstup_base64 ? `<button class="b" style="padding:6px 11px; font-size:12px;" onclick="ukazPodpis('dochazka', ${d.id})">Podpis${d.ma_fss ? ' + FSS' : ''}</button>` : '–'}</td></tr>`).join('');
-            } catch (e) { toast(e.message); }
-        }
-        async function stahniCsv() {
-            try {
-                const v = await volej('/api/nacti-dochazku');
-                const radky = [['id', 'navstevnik', 'stav', 'prichod', 'odchod'].join(';')];
-                v.forEach(d => radky.push([d.id, `"${(d.jmeno || '').replace(/"/g, '""')}"`, d.stav, d.cas_prichodu, d.cas_odchodu || ''].join(';')));
-                const blob = new Blob(['\ufeff' + radky.join('\n')], { type: 'text/csv;charset=utf-8' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'dochazka_' + new Date().toISOString().slice(0, 10) + '.csv';
-                a.click();
-            } catch (e) { toast(e.message); }
-        }
-        async function stahniZalohu() {
-            try {
-                const r = await fetch('/api/export-db', { headers: { 'X-Admin-Token': TOKEN } });
-                if (!r.ok) throw new Error('Export selhal');
-                const blob = await r.blob();
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'lintech_zaloha_' + new Date().toISOString().slice(0, 10) + '.sql';
-                a.click();
-            } catch (e) { toast(e.message); }
-        }
-
-        async function nactiStrany() {
-            try {
-                const strany = await volej('/api/nacti-pravidla');
-                document.getElementById('seznam-stran').innerHTML = strany.map((p, i) => {
-                    const jeObrazek = /^\s*<img/i.test(p.obsah);
-                    const nahled = jeObrazek
-                        ? p.obsah.replace(/^\s*<img /i, '<img loading="lazy" ')
-                        : '';
-                    const txt = jeObrazek ? 'stránka z PDF' : p.obsah.replace(/<[^>]*>/g, '').slice(0, 90);
-                    return `<div class="page-item">
-                <div class="nahled">${jeObrazek ? nahled : 'text'}</div>
-                <div class="txt"><b style="color:var(--blue);">Strana ${i + 1}</b> · ${esc(txt)}</div>
-                <div class="akce">
-                    <button class="b b-out" onclick="otevriNahled(${i})">Náhled</button>
-                    ${jeObrazek ? '' : `<button class="b b-out" onclick="otevriUpravu(${p.id})">Upravit</button>`}
-                    <button class="b b-red" onclick="smazStranu(${p.id})">Smazat</button>
-                </div>
-            </div>`;
-                }).join('') || '<p style="color:#8a929e; text-align:center;">Zatím žádné strany.</p>';
-                window._strany = strany;
-            } catch (e) { toast(e.message); }
-        }
-        async function pridejStranu() {
-            const text = document.getElementById('novy-text').value.trim();
-            if (!text) { toast('Napište obsah strany.'); return; }
-            try {
-                const strany = window._strany || [];
-                await volej('/api/uloz-pravidlo', { method: 'POST', body: JSON.stringify({ obsah: `<p>${esc(text)}</p>`, poradi: strany.length + 1 }) });
-                document.getElementById('novy-text').value = '';
-                toast('Strana přidána.'); nactiStrany();
-            } catch (e) { toast(e.message); }
-        }
-        function otevriUpravu(id) {
-            const strana = (window._strany || []).find(p => p.id === id);
-            if (!strana) return;
-            document.getElementById('up-id').value = id;
-            document.getElementById('up-text').value = strana.obsah.replace(/<[^>]*>/g, '');
-            document.getElementById('dlg-uprava').showModal();
-        }
-        async function ulozUpravu() {
-            const id = Number(document.getElementById('up-id').value);
-            const text = document.getElementById('up-text').value.trim();
-            if (!text) { toast('Strana nemůže být prázdná.'); return; }
-            try {
-                await volej('/api/uprav-pravidlo', { method: 'POST', body: JSON.stringify({ id, obsah: `<p>${esc(text)}</p>` }) });
-                document.getElementById('dlg-uprava').close();
-                toast('Uloženo.'); nactiStrany();
-            } catch (e) { toast(e.message); }
-        }
-        function smazStranu(id) {
-            potvrd('Smazat stranu?', 'Strana zmizí z pokynů pro návštěvníky.', async () => {
-                try { await volej('/api/smaz-stranku', { method: 'POST', body: JSON.stringify({ id }) }); toast('Smazáno.'); nactiStrany(); }
-                catch (e) { toast(e.message); }
-            });
-        }
-        function smazVse() {
-            potvrd('Smazat všechny strany?', 'Odstraní se úplně všechny pokyny. Tohle nejde vrátit.', async () => {
-                try { await volej('/api/smaz-pravidla', { method: 'POST', body: JSON.stringify({}) }); toast('Vše smazáno.'); nactiStrany(); }
-                catch (e) { toast(e.message); }
-            });
-        }
-
-        let nahledIdx = 0;
-        async function otevriNahled(i) {
-            if (!window._strany) { try { await nactiStrany(); } catch (e) {} }
-            const strany = window._strany || [];
-            if (!strany.length) { toast('Zatím nejsou žádné strany k náhledu.'); return; }
-            nahledIdx = Math.min(Math.max(0, i || 0), strany.length - 1);
-            vykresliNahled();
-            document.getElementById('dlg-nahled').showModal();
-        }
-        function vykresliNahled() {
-            const strany = window._strany || [];
-            const p = strany[nahledIdx];
-            if (!p) return;
-            const stage = document.getElementById('nh-stage');
-            stage.innerHTML = p.obsah;
-            stage.classList.toggle('je-obrazek', /^\s*<img/i.test(p.obsah));
-            stage.scrollTop = 0;
-            document.getElementById('nh-pocitadlo').innerText = `Strana ${nahledIdx + 1} z ${strany.length}`;
-            document.getElementById('nh-fill').style.width = ((nahledIdx + 1) / strany.length * 100) + '%';
-            document.getElementById('nh-zpet').disabled = nahledIdx === 0;
-            document.getElementById('nh-dal').disabled = nahledIdx === strany.length - 1;
-        }
-        function nahledKrok(smer) {
-            const n = (window._strany || []).length;
-            nahledIdx = Math.min(Math.max(0, nahledIdx + smer), n - 1);
-            vykresliNahled();
-        }
-        document.getElementById('dlg-nahled').addEventListener('keydown', e => {
-            if (e.key === 'ArrowLeft') nahledKrok(-1);
-            if (e.key === 'ArrowRight') nahledKrok(1);
-        });
-
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
-        async function importujPdf(input) {
-            const file = input.files[0];
-            input.value = '';
-            if (!file) return;
-            const stav = document.getElementById('pdf-stav');
-            try {
-                stav.innerText = 'Načítám dokument…';
-                const data = await file.arrayBuffer();
-                const doc = await pdfjsLib.getDocument({ data }).promise;
-                const strany = [];
-                for (let i = 1; i <= doc.numPages; i++) {
-                    stav.innerText = `Zpracovávám stranu ${i} z ${doc.numPages}…`;
-=======
     <dialog class="dialog siroky" id="dlg-zkratky" aria-labelledby="zk-titulek">
         <div class="dialog-telo">
             <div class="dialog-hlava">
@@ -2260,6 +1614,59 @@
             <div class="zkratky" id="zk-seznam" style="margin-top:18px"></div>
         </div>
         <div class="dialog-pata"><button class="btn btn-primarni" id="zk-zavrit">Zavřít</button></div>
+    </dialog>
+
+    <dialog class="dialog siroky" id="dlg-hostitel" aria-labelledby="hd-titulek">
+        <form id="hd-form" novalidate>
+            <div class="dialog-telo">
+                <div class="dialog-hlava">
+                    <span class="dialog-ikona"><svg class="ik ik-l"><use href="#i-hostitel"/></svg></span>
+                    <div>
+                        <h3 id="hd-titulek">Nový hostitel</h3>
+                        <p class="dialog-text">Návštěvník hostitele vybírá na kiosku. Hostiteli pak může přijít e-mail o příchodu návštěvy.</p>
+                    </div>
+                </div>
+                <div class="formular-mrizka" style="margin-top:18px">
+                    <label class="pole"><span>Jméno a příjmení</span><input class="vstup" id="hd-jmeno" maxlength="160" autocomplete="off" required></label>
+                    <div class="pole-2">
+                        <label class="pole"><span>E-mail</span><input class="vstup" id="hd-email" type="email" maxlength="320" autocomplete="off" spellcheck="false"><small>Nepovinné, bez něj hostitel e-mail o návštěvě nedostane.</small></label>
+                        <label class="pole"><span>Telefon</span><input class="vstup" id="hd-telefon" type="tel" maxlength="40" autocomplete="off"><small>Nepovinné, jen pro recepci.</small></label>
+                    </div>
+                    <label class="pole"><span>Oddělení</span><input class="vstup" id="hd-oddeleni" maxlength="120" autocomplete="off" list="hd-oddeleni-seznam"><datalist id="hd-oddeleni-seznam"></datalist></label>
+                    <label class="prepinac"><input type="checkbox" id="hd-aktivni" checked><i></i>Nabízet na kiosku</label>
+                    <div class="vysledek" id="hd-chyba" aria-live="polite"></div>
+                </div>
+            </div>
+            <div class="dialog-pata">
+                <button type="button" class="btn btn-nebezpecne-obrys" id="hd-smazat"><svg class="ik"><use href="#i-kos"/></svg>Smazat</button>
+                <span style="flex:1"></span>
+                <button type="button" class="btn btn-sekundarni" id="hd-zrusit">Zrušit</button>
+                <button type="submit" class="btn btn-primarni" id="hd-ulozit">Uložit</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialog siroky" id="dlg-import" aria-labelledby="im-titulek">
+        <div class="dialog-telo">
+            <div class="dialog-hlava">
+                <span class="dialog-ikona"><svg class="ik ik-l"><use href="#i-nahrat"/></svg></span>
+                <div>
+                    <h3 id="im-titulek">Import hostitelů z CSV</h3>
+                    <p class="dialog-text">Sloupce jméno, e-mail, oddělení a telefon, s hlavičkou i bez ní. Hostitel se stejným e-mailem se jen aktualizuje. <button class="odkaz" id="im-vzor">Stáhnout vzor</button></p>
+                </div>
+            </div>
+            <label class="dropzona" id="im-dropzona" style="margin-top:18px">
+                <svg class="ik"><use href="#i-nahrat"/></svg>
+                <b id="im-soubor">Vyberte nebo přetáhněte soubor CSV</b>
+                <small>Export z Excelu nebo Outlooku, nejvýše 2 000 řádků</small>
+                <input type="file" id="im-vstup" accept=".csv,.txt,text/csv,text/plain" class="vizualne-skryte">
+            </label>
+            <div id="im-nahled" aria-live="polite"></div>
+        </div>
+        <div class="dialog-pata">
+            <button class="btn btn-sekundarni" id="im-zrusit">Zrušit</button>
+            <button class="btn btn-primarni" id="im-potvrdit" disabled>Importovat</button>
+        </div>
     </dialog>
 
     <div class="toasty" id="toasty" aria-live="polite"></div>
@@ -2468,9 +1875,10 @@
             budova: { titulek: 'V budově', podtitulek: () => 'Živý seznam návštěvníků, kteří právě nejsou odhlášeni', nacti: () => nactiBudovu(), hledat: '#bu-hledat' },
             osoby: { titulek: 'Osoby', podtitulek: () => 'Registrovaní návštěvníci, jejich údaje, podpisy a historie', nacti: () => nactiOsoby(), hledat: '#os-hledat' },
             dochazka: { titulek: 'Docházka', podtitulek: () => 'Příchody a odchody návštěvníků s exportem a tiskem', nacti: () => nactiDochazku(), hledat: '#do-hledat' },
+            hostitele: { titulek: 'Hostitelé', podtitulek: () => 'Zaměstnanci, které návštěvník vybírá na kiosku', nacti: () => nactiHostitele(), hledat: '#ho-hledat' },
             pokyny: { titulek: 'Pokyny', podtitulek: () => 'Bezpečnostní pokyny, které návštěvník projde na kiosku', nacti: () => nactiStrany() },
             databaze: { titulek: 'Databáze a zálohy', podtitulek: () => 'Zálohování a přímý přístup k tabulkám', nacti: () => nactiDatabazi(), hledat: '#db-hledat' },
-            nastaveni: { titulek: 'Nastavení', podtitulek: () => 'Přístup ke správě, oznámení a aplikace kiosku', nacti: () => nactiNastaveni() }
+            nastaveni: { titulek: 'Nastavení', podtitulek: () => 'Přístup ke správě, e-maily, kiosek a ochrana osobních údajů', nacti: () => { nactiNastaveni(); prepniZalozku(zalozkaNastaveni); } }
         };
         const PORADI_SEKCI = Object.keys(SEKCE);
         let aktivni = null;
@@ -2505,6 +1913,8 @@
             if (povel) { povelKiosku(povel.dataset.povel, povel); return; }
             const zaloha = e.target.closest('[data-zaloha]');
             if (zaloha) { stahniZalohu(zaloha); return; }
+            const nz = e.target.closest('[data-nastaveni-zalozka]');
+            if (nz) { zalozkaNastaveni = nz.dataset.nastaveniZalozka; sessionStorage.setItem('gb-zalozka', zalozkaNastaveni); prejdi('nastaveni'); return; }
         });
         $('#menu-btn').onclick = () => document.body.classList.toggle('menu-otevrene');
         $('#menu-pozadi').onclick = () => document.body.classList.remove('menu-otevrene');
@@ -2564,7 +1974,7 @@
                 { ikona: 'monitor', nazev: 'Kiosek', ...k.kiosek },
                 { ikona: 'pero', nazev: 'Podpisový tablet', ...k.tablet },
                 { ikona: 'zamek', nazev: 'Šifrování podpisů FSS', ...(h.chyba || !zdravi ? { stav: 'neutral', text: '–', detail: '' } : h.fssSifrovani ? { stav: 'ok', text: 'Aktivní', detail: 'AES-256-GCM' + (h.statistiky ? ' · ' + cislo(h.statistiky.fssPocet) + ' ' + mnozne(h.statistiky.fssPocet, ['záznam', 'záznamy', 'záznamů']) : '') } : { stav: 'bad', text: 'Chybí klíč', detail: 'Forenzní záznamy podpisů se neukládají' }) },
-                { ikona: 'zvonek', nazev: 'Oznámení', ...(kanal === 'teams' ? { stav: 'ok', text: 'Teams', detail: 'Upozornění chodí do Microsoft Teams' } : kanal === 'webhook' ? { stav: 'ok', text: 'Webhook', detail: 'Upozornění chodí na webhook' } : kanal ? { stav: 'neutral', text: 'Vypnuto', detail: 'Výpadky uvidíte jen ve správě' } : { stav: 'neutral', text: '–', detail: '' }) }
+                { ikona: 'zvonek', nazev: 'Oznámení', ...(kanal === 'email' ? { stav: 'ok', text: 'E-mail', detail: 'Upozornění chodí e-mailem na adresy recepce' } : kanal === 'teams' ? { stav: 'ok', text: 'Teams', detail: 'Upozornění chodí do Microsoft Teams' } : kanal === 'webhook' ? { stav: 'ok', text: 'Webhook', detail: 'Upozornění chodí na webhook' } : kanal ? { stav: 'neutral', text: 'Vypnuto', detail: 'Výpadky uvidíte jen ve správě' } : { stav: 'neutral', text: '–', detail: '' }) }
             ];
         }
         function stavRadek(p) {
@@ -2755,7 +2165,7 @@
 
         const budova = { osoby: [], vybrane: new Set(), nacteno: false, aktualizovano: 0 };
         async function nactiBudovu(tise) {
-            if (!budova.nacteno && !tise) { $('#bu-telo').innerHTML = kostraRadku(7, 4); $('#bu-prazdno').innerHTML = ''; }
+            if (!budova.nacteno && !tise) { $('#bu-telo').innerHTML = kostraRadku(8, 4); $('#bu-prazdno').innerHTML = ''; }
             try {
                 const d = await volej('/api/admin/v-budove');
                 nastavServerCas(d.serverCas);
@@ -2779,6 +2189,7 @@
             const q = bezDiakritiky($('#bu-hledat').value.trim());
             const seznam = budova.osoby.filter(o => !q || bezDiakritiky([o.jmeno, o.spolecnost, o.telefon, o.email].join(' ')).includes(q));
             const ted = tedServer();
+            $('#bu-telo').closest('table').classList.toggle('bez-hostitelu', !budova.osoby.some(o => o.hostitel || o.ucel));
             $('#bu-telo').innerHTML = seznam.map(o => {
                 const d = naCas(o.prichod);
                 const min = pobytMin(o);
@@ -2788,7 +2199,8 @@
                     <td class="zaskrt"><input type="checkbox" class="zaskrtavatko" data-vyber="${Number(o.dochazkaId)}" ${vybrano ? 'checked' : ''} aria-label="Vybrat ${esc(o.jmeno)}"></td>
                     <td><div class="osoba-bunka"><span class="avatar">${esc(inicialy(o.jmeno))}</span><div><b>${esc(o.jmeno)}</b><small>${esc(o.email || '')}</small></div></div></td>
                     <td class="skryt-mobil">${o.spolecnost ? esc(o.spolecnost) : '<span class="tlumene">–</span>'}</td>
-                    <td class="skryt-tablet mono">${o.telefon ? esc(o.telefon) : '<span class="tlumene">–</span>'}</td>
+                    <td class="skryt-tablet sl-hostitel">${hostitelBunka(o)}</td>
+                    <td class="skryt-tablet mono sl-telefon">${o.telefon ? esc(o.telefon) : '<span class="tlumene">–</span>'}</td>
                     <td class="dva-radky"><b class="mono">${fCas(d)}</b><small>${stejnyDen(d, ted) ? 'dnes' : esc(fDenSlovne(d))}</small></td>
                     <td><span class="doba" data-prichod="${esc(o.prichod)}">${fDoba(min)}</span>${dlouho ? ' <span class="stitek warn maly" title="Návštěvník je v budově déle než 12 hodin – možná zapomněl zapsat odchod">dlouhý pobyt</span>' : ''}</td>
                     <td class="akce"><button class="btn btn-sekundarni btn-maly" data-odchod="${Number(o.dochazkaId)}">${ik('odhlasit')}Zapsat odchod</button></td>
@@ -3027,7 +2439,7 @@
                 const p = naCas(h.prichod), od = naCas(h.odchod);
                 const doba = p ? ((od || ted) - p) / 60000 : null;
                 return `<li><div class="datum"><b>${p ? esc(fDatumKratce(p)) + ' ' + p.getFullYear() : '–'}</b><small>${p ? DNY_DLOUHE[p.getDay()] : ''}</small></div>
-                    <div class="cas mono">${fCas(p)} – ${od ? fCas(od) : '<span class="stitek ok maly">v budově</span>'}<small>${od ? fDoba(doba) : 'zatím ' + fDoba(doba)}</small></div>
+                    <div class="cas mono">${fCas(p)} – ${od ? fCas(od) : '<span class="stitek ok maly">v budově</span>'}<small>${od ? fDoba(doba) : 'zatím ' + fDoba(doba)}</small>${h.hostitel || h.ucel ? `<span class="hostitel-ucel" title="${esc([h.hostitel, h.ucel].filter(Boolean).join(' · '))}">${esc([h.hostitel, h.ucel].filter(Boolean).join(' · '))}</span>` : ''}</div>
                     <div class="akce">${h.maPodpis ? `<button class="btn btn-duch btn-ikona btn-maly" title="Zobrazit podpis" aria-label="Zobrazit podpis" data-podpis="${Number(h.id)}">${ik('podpis')}</button>` : ''}${h.maFss ? `<button class="btn btn-duch btn-ikona btn-maly" title="Stáhnout FSS" aria-label="Stáhnout FSS" data-fss="${Number(h.id)}">${ik('zamek')}</button>` : ''}</div></li>`;
             }).join('');
             $('#drawer-telo').innerHTML = `
@@ -3039,12 +2451,18 @@
                     <dt>Registrace</dt><dd class="mono">${reg ? esc(fDatum(reg) + ' v ' + fCas(reg)) : '–'}</dd>
                     <dt>Návštěv celkem</dt><dd class="mono">${cislo(o.historie.length)}${o.historie.length >= 300 ? '+' : ''}</dd>
                 </dl>
+                <h3>Osobní údaje</h3>
+                <div class="drawer-export">
+                    <button class="btn btn-sekundarni btn-maly" data-export="json">${ik('stahnout')}Export JSON</button>
+                    <button class="btn btn-sekundarni btn-maly" data-export="csv">${ik('stahnout')}Export CSV</button>
+                </div>
+                <p class="napoveda-text" style="margin-top:8px">Kopie všech uložených údajů a návštěv pro žádost o přístup podle GDPR.</p>
                 <h3>Podpis při registraci ${o.maFss ? `<button class="btn btn-sekundarni btn-maly" data-fss-osoba>${ik('zamek')}Stáhnout FSS</button>` : ''}</h3>
                 <div class="podpis-nahled">${o.podpis ? `<img src="${esc(o.podpis)}" alt="Podpis ${esc(o.jmeno)}">` : '<span class="tlumene" style="color:var(--muted)">Podpis není uložen.</span>'}</div>
                 ${o.maFss ? '<p class="napoveda-text" style="margin-top:8px">K podpisu je uložen forenzní záznam FSS, šifrovaný AES-256-GCM.</p>' : ''}
                 <h3>Historie návštěv</h3>
                 ${o.historie.length ? '<ul class="historie">' + historie + '</ul>' : prazdnyStav({ ikona: 'dochazka', maly: true, titulek: 'Zatím žádná návštěva', text: 'Osoba je registrovaná, ale ještě nezaznamenala příchod.' })}`;
-            $('#drawer-pata').innerHTML = `<button class="btn btn-nebezpecne-obrys" id="drawer-smazat">${ik('kos')}Smazat osobu</button><span class="mezera"></span><button class="btn btn-sekundarni" id="drawer-dochazka">${ik('dochazka')}Zobrazit v docházce</button>`;
+            $('#drawer-pata').innerHTML = `<button class="btn btn-nebezpecne-obrys" id="drawer-smazat" title="Právo na výmaz podle GDPR">${ik('kos')}Vymazat údaje</button><span class="mezera"></span><button class="btn btn-sekundarni" id="drawer-dochazka">${ik('dochazka')}Zobrazit v docházce</button>`;
             $('#drawer-smazat').onclick = e => smazOsobu(o, e.currentTarget);
             $('#drawer-dochazka').onclick = () => {
                 const nejstarsi = o.historie.length ? naCas(o.historie[o.historie.length - 1].prichod) : reg;
@@ -3066,20 +2484,28 @@
             const f = e.target.closest('[data-fss]');
             if (f) { stahniFss('dochazka', Number(f.dataset.fss), o.jmeno, f); return; }
             const fo = e.target.closest('[data-fss-osoba]');
-            if (fo) stahniFss('navstevnik', o.id, o.jmeno, fo);
+            if (fo) { stahniFss('navstevnik', o.id, o.jmeno, fo); return; }
+            const ex = e.target.closest('[data-export]');
+            if (ex) sTlacitkem(ex, async () => {
+                try {
+                    const r = await volej('/api/admin/osoba/' + Number(o.id) + '/export?format=' + (ex.dataset.export === 'csv' ? 'csv' : 'json'), { surove: true });
+                    stahniBlob(await r.blob(), nazevZHlavicky(r, 'osobni_udaje_' + slug(o.jmeno) + '.' + ex.dataset.export));
+                    toast('Export údajů osoby ' + o.jmeno + ' byl stažen.');
+                } catch (err) { toast('Export se nepodařilo vytvořit. ' + err.message, 'bad'); }
+            });
         });
         async function smazOsobu(o, btn) {
             const n = o.historie.length;
             const ok = await potvrd({
-                titulek: 'Smazat osobu ' + o.jmeno + '?',
-                text: 'Trvale se odstraní údaje osoby, podpis' + (n ? ' a ' + cislo(n) + ' ' + mnozne(n, ['záznam', 'záznamy', 'záznamů']) + ' docházky' : '') + '. Tuto akci nelze vrátit.',
-                tlacitko: 'Smazat trvale', nebezpecne: true, ikona: 'kos'
+                titulek: 'Vymazat údaje osoby ' + o.jmeno + '?',
+                text: 'Trvale se odstraní kontaktní údaje, podpisy, šifrované záznamy FSS' + (n ? ' a ' + cislo(n) + ' ' + mnozne(n, ['záznam', 'záznamy', 'záznamů']) + ' docházky' : '') + '. Pokud jde o žádost podle GDPR, stáhněte si nejdřív export pro žadatele. Tuto akci nelze vrátit.',
+                tlacitko: 'Vymazat trvale', nebezpecne: true, ikona: 'kos'
             });
             if (!ok) return;
             await sTlacitkem(btn, async () => {
                 try {
-                    await posli('/api/smaz-osobu', { id: o.id });
-                    toast(o.jmeno + ' byl(a) smazán(a).');
+                    await posli('/api/admin/osoba/' + Number(o.id) + '/vymaz', {});
+                    toast('Údaje osoby ' + o.jmeno + ' byly vymazány.');
                     zavriDrawer();
                     osoby.vse = osoby.vse.filter(x => x.id !== o.id);
                     if (aktivni === 'osoby') vykresliOsoby();
@@ -3150,7 +2576,7 @@
             synchronizujFiltry();
             if (doch.od > doch.do) { $('#do-telo').innerHTML = ''; $('#do-statistiky').innerHTML = ''; $('#do-strankovani').innerHTML = ''; $('#do-prazdno').innerHTML = prazdnyStav({ ikona: 'dochazka', maly: true, titulek: 'Neplatné období', text: 'Datum „Od“ musí být dřívější nebo stejné jako datum „Do“.' }); return; }
             const cislo_ = ++dochPozadavek;
-            $('#do-telo').innerHTML = kostraRadku(8, doch.nacteno ? 4 : 8);
+            $('#do-telo').innerHTML = kostraRadku($('#do-tabulka').classList.contains('bez-hostitelu') ? 8 : 9, doch.nacteno ? 4 : 8);
             $('#do-prazdno').innerHTML = '';
             try {
                 const d = await volej('/api/admin/dochazka?' + parametryDochazky());
@@ -3176,6 +2602,7 @@
             const uvnitr = v.filter(r => r.stav === 'Uvnitr').length;
             const doby = v.map(r => { const a = naCas(r.prichod), b = naCas(r.odchod); return a && b && b >= a ? (b - a) / 60000 : null; }).filter(x => x != null && x < 24 * 60);
             const prumer = doby.length ? doby.reduce((a, b) => a + b, 0) / doby.length : null;
+            $('#do-tabulka').classList.toggle('bez-hostitelu', !v.some(r => r.hostitel || r.ucel));
             $('#do-statistiky').innerHTML = `<div><small>Návštěv</small><b>${cislo(v.length)}${doch.omezeno ? '+' : ''}</b></div><div><small>Různých osob</small><b>${cislo(osob)}</b></div><div><small>Průměrná doba pobytu</small><b>${prumer != null ? fDoba(prumer) : '–'}</b></div><div><small>Stále v budově</small><b>${cislo(uvnitr)}</b></div>`;
             $('#do-upozorneni').innerHTML = doch.omezeno ? `<div style="padding:0 18px 14px"><div class="upozorneni warn">${ik('pozor')}<span>Zobrazeno je prvních ${cislo(doch.limit)} záznamů. Pro úplný přehled zkraťte období nebo upřesněte hledání.</span></div></div>` : '';
             const stran = Math.max(1, Math.ceil(v.length / doch.naStranu));
@@ -3188,6 +2615,7 @@
                 return `<tr>
                     <td class="dva-radky"><b class="mono">${a ? esc(fDatumKratce(a)) + ' ' + a.getFullYear() : '–'}</b><small>${a ? DNY_DLOUHE[a.getDay()] : ''}</small></td>
                     <td><div class="osoba-bunka" style="min-width:180px"><span class="avatar tisk-skryt">${esc(inicialy(r.jmeno))}</span><div><b><button class="odkaz" style="color:var(--ink)" data-osoba="${Number(r.navstevnikId)}">${esc(r.jmeno)}</button></b><small>${esc(r.spolecnost || r.email || '')}</small></div></div></td>
+                    <td class="skryt-mobil sl-hostitel">${hostitelBunka(r)}</td>
                     <td class="mono">${fCas(a)}</td>
                     <td class="mono">${b ? (stejnyDen(a, b) ? fCas(b) : fCas(b) + ' <small class="tlumene">(' + esc(fDatumKratce(b)) + ')</small>') : '<span class="tlumene">–</span>'}</td>
                     <td class="cislo">${b ? fDoba(doba) : '<span class="tlumene">' + fDoba(doba) + '</span>'}</td>
@@ -3419,178 +2847,11 @@
                 const vysledek = [];
                 for (let i = 1; i <= doc.numPages; i++) {
                     pdfStav('Zpracovávám stranu ' + i + ' z ' + doc.numPages, (i - 1) / doc.numPages * 90);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                     const page = await doc.getPage(i);
                     const viewport = page.getViewport({ scale: 2.4 });
                     const canvas = document.createElement('canvas');
                     canvas.width = viewport.width; canvas.height = viewport.height;
                     await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-<<<<<<< HEAD
-                    strany.push(`<img src="${canvas.toDataURL('image/jpeg', 0.82)}" style="max-width:100%; border-radius:8px;">`);
-                }
-                stav.innerText = 'Ukládám…';
-                await volej('/api/uloz-pravidla-davka', { method: 'POST', body: JSON.stringify({ strany }) });
-                stav.innerText = '';
-                toast(`Přidáno ${strany.length} stran.`);
-                nactiStrany();
-            } catch (e) {
-                stav.innerText = '';
-                toast('Import se nepovedl: ' + e.message);
-            }
-        }
-
-        nactiPrehled();
-        setInterval(() => {
-            const aktivni = document.querySelector('nav button.active');
-            if (aktivni && aktivni.dataset.s === 'prehled') nactiPrehled();
-        }, 20000);
-    </script>
-    <script>
-        (function () {
-            const b = window.GB_BRAND || {};
-            const cil = document.getElementById('gb-brand-text');
-            if (b.logo) {
-                const img = document.createElement('img');
-                img.src = b.logo;
-                img.style.cssText = 'max-height:30px; max-width:140px; vertical-align:middle; margin-right:10px;';
-                cil.parentNode.insertBefore(img, cil);
-            }
-            if (b.company) cil.innerText = b.company + ' · Správa návštěv';
-        })();
-
-        async function guestbookAkce(akce, dotaz) {
-            const proved = async () => {
-                try {
-                    await volej('/api/admin/guestbook-akce', { method: 'POST', body: JSON.stringify({ akce }) });
-                    document.getElementById('gb-akce-stav').innerText = 'Povel předán aplikaci.';
-                    setTimeout(() => document.getElementById('gb-akce-stav').innerText = '', 5000);
-                } catch (e) {
-                    document.getElementById('gb-akce-stav').innerText = 'Nepovedlo se: ' + e.message;
-                }
-            };
-            if (dotaz && typeof potvrd === 'function') potvrd('Opravdu?', dotaz, proved);
-            else proved();
-        }
-    </script>
-    <dialog id="dlg-podpis">
-        <div class="inner">
-            <h3 id="podpis-titulek" style="margin:0 0 10px; color:var(--blue);">Podpis</h3>
-            <div id="podpis-telo"
-                style="background:#f4f6f9; border:1px solid var(--line); border-radius:10px; padding:14px; text-align:center; min-width:340px;">
-            </div>
-            <div class="radek-akce" style="margin-top:12px;">
-                <button class="b b-green" id="podpis-fss" style="display:none;">Stáhnout FSS (forenzní)</button>
-                <button class="b b-out" onclick="document.getElementById('dlg-podpis').close()">Zavřít</button>
-            </div>
-        </div>
-    </dialog>
-    <script>
-        async function ukazPodpis(typ, id) {
-            try {
-                const p = await volej('/api/admin/podpis/' + typ + '/' + id);
-                document.getElementById('podpis-titulek').innerText = 'Podpis – ' + (p.jmeno || '');
-                document.getElementById('podpis-telo').innerHTML = p.obrazek
-                    ? '<img src="' + p.obrazek + '" style="max-width:520px; max-height:260px; background:#fff; border-radius:8px; padding:8px;">'
-                    : '<span style="color:#6b7482;">Obrázek podpisu tu není' + (p.ma_fss ? ', existuje jen forenzní FSS záznam.' : '.') + '</span>';
-                const fssBtn = document.getElementById('podpis-fss');
-                fssBtn.style.display = p.ma_fss ? 'inline-block' : 'none';
-                fssBtn.onclick = () => stahniFss(typ, id);
-                document.getElementById('dlg-podpis').showModal();
-            } catch (e) { alert('Podpis se nepodařilo načíst: ' + e.message); }
-        }
-
-async function stahniFss(typ, id) {
-    try {
-        const r = await fetch('/api/admin/fss-soubor/' + typ + '/' + id, { headers: { 'X-Admin-Token': TOKEN } });
-        if (!r.ok) { const err = await r.json().catch(() => ({})); throw new Error(err.error || 'HTTP ' + r.status); }
-        const blob = await r.blob();
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'podpis_' + typ + '_' + id + '.fss';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(a.href);
-    } catch (e) { alert('FSS se nepodařilo stáhnout: ' + e.message); }
-}
-
-        let dbStav = { tabulka: null, strana: 0, celkem: 0, naStranu: 20, pk: null, radky: [], sloupce: [] };
-
-        async function dbTabulky() {
-            try {
-                const tabulky = await volej('/api/admin/db-tabulky');
-                document.getElementById('db-tab-seznam').innerHTML = tabulky.map(t =>
-                    `<button class="b ${t.nazev === dbStav.tabulka ? 'b-blue' : ''}" style="padding:7px 12px; font-size:12.5px;" ${t.chyba ? `disabled title="${esc(t.chyba)}"` : `onclick="dbVyber('${t.nazev}')"`}>${esc(t.popisek || t.nazev)} (${t.pocet == null ? '?' : t.pocet})</button>`
-                ).join('');
-                if (!dbStav.tabulka) { const prvni = tabulky.find(t => !t.chyba); if (prvni) dbVyber(prvni.nazev); }
-            } catch (e) {
-                document.getElementById('db-tab-seznam').innerHTML = '<span style="color:var(--red);">Databáze nedostupná: ' + e.message + '</span>';
-            }
-        }
-
-        function dbVyber(nazev) {
-            dbStav.tabulka = nazev;
-            dbStav.strana = 0;
-            dbTabulky();
-            dbNacti(0);
-        }
-
-        function dbStrana(smer) {
-            const posledni = Math.max(0, Math.ceil(dbStav.celkem / dbStav.naStranu) - 1);
-            dbNacti(Math.min(Math.max(0, dbStav.strana + smer), posledni));
-        }
-
-        async function dbNacti(strana) {
-            if (!dbStav.tabulka) return;
-            dbStav.strana = strana;
-            const grid = document.getElementById('db-grid');
-            grid.innerHTML = '<tr><td style="padding:14px;">Načítám…</td></tr>';
-            try {
-                const d = await volej('/api/admin/db-radky', {
-                    method: 'POST', body: JSON.stringify({
-                        tabulka: dbStav.tabulka, strana, naStranu: dbStav.naStranu,
-                        hledat: document.getElementById('db-hledat').value
-                    })
-                });
-                Object.assign(dbStav, { celkem: d.celkem, pk: d.pk, radky: d.radky, sloupce: d.sloupce });
-                document.getElementById('db-titulek').innerText = dbStav.tabulka;
-                document.getElementById('db-pocet').innerText = d.celkem + ' záznamů';
-                const stran = Math.max(1, Math.ceil(d.celkem / dbStav.naStranu));
-                document.getElementById('db-strankovani').innerText = (strana + 1) + ' / ' + stran;
-                document.getElementById('db-zpet').disabled = strana <= 0;
-                document.getElementById('db-vpred').disabled = strana >= stran - 1;
-                let html = '<tr>' + d.sloupce.map(sl => '<th>' + esc(sl.nazev) + '</th>').join('') + (d.pk ? '<th></th>' : '') + '</tr>';
-                d.radky.forEach((r, i) => {
-                    html += '<tr>' + d.sloupce.map(sl => {
-                        const v = r[sl.nazev];
-                        if (sl.nazev === 'fss_encrypted') {
-                            const typ = dbStav.tabulka === 'navstevnici' ? 'navstevnik' : dbStav.tabulka === 'dochazka' ? 'dochazka' : null;
-                            const id = d.pk ? r[d.pk] : null;
-                            if (v && typ && id != null) return '<td><button class="b b-green" style="padding:5px 10px; font-size:12px;" onclick="stahniFss(\'' + typ + '\', ' + Number(id) + ')">Stáhnout .fss</button></td>';
-                            return '<td style="color:#96a0ad;">–</td>';
-                        }
-                        if (v && typeof v === 'object' && v.dlouhy) return '<td style="color:#96a0ad; font-style:italic;">' + esc(v.nahled) + '</td>';
-                        const editovatelna = d.pk && !sl.pk && !sl.dlouhy;
-                        return '<td ' + (editovatelna ? `ondblclick="dbUpravBunku(this, ${i}, '${sl.nazev}')" title="Dvojklikem upravíte" style="cursor:text;"` : '') + '>' + esc(v) + '</td>';
-                    }).join('');
-                    if (d.pk) html += `<td><button class="b b-red" style="padding:5px 10px; font-size:12px;" onclick="dbSmazRadek(${i})">✕</button></td>`;
-                    html += '</tr>';
-                });
-                grid.innerHTML = html;
-            } catch (e) {
-                grid.innerHTML = '<tr><td style="padding:14px; color:var(--red);">Nepovedlo se: ' + e.message + '</td></tr>';
-            }
-        }
-
-        function dbUpravBunku(bunka, radekIdx, sloupec) {
-            if (bunka.querySelector('input')) return;
-            const puvodni = dbStav.radky[radekIdx][sloupec];
-            bunka.innerHTML = '';
-            const inp = document.createElement('input');
-            inp.value = puvodni == null ? '' : puvodni;
-            inp.style.cssText = 'width:100%; border:1.5px solid var(--blue); border-radius:5px; padding:4px 6px; font:inherit;';
-            bunka.appendChild(inp);
-=======
                     vysledek.push(`<img src="${canvas.toDataURL('image/jpeg', 0.82)}" style="max-width:100%; border-radius:8px;">`);
                 }
                 pdfStav('Ukládám ' + vysledek.length + ' ' + mnozne(vysledek.length, ['stranu', 'strany', 'stran']) + '…', 94);
@@ -3626,15 +2887,22 @@ async function stahniFss(typ, id) {
             await Promise.all([nactiNastaveniData(), nactiZdravi()]);
             const d = nastaveniData ? nastaveniData.databaze : null;
             const h = zdravi || {};
+            const sqlite = !!(d && d.sqlite);
             $('#db-info').innerHTML = `
                 <dt>Stav</dt><dd>${h.db ? '<span class="stitek ok"><span class="tecka ok"></span>Připojena</span>' : '<span class="stitek bad"><span class="tecka bad"></span>Nedostupná</span>'}</dd>
                 <dt>Typ</dt><dd>${esc(d ? d.typ : '–')}</dd>
-                <dt>Databáze</dt><dd>${esc(d ? d.nazev : '–')}</dd>
-                <dt>Server</dt><dd class="mono">${esc(d ? d.server : '–')}</dd>
+                ${sqlite ? `<dt>Soubor</dt><dd class="mono" title="${esc(d.soubor)}">${esc(d.soubor)}</dd>
+                <dt>Velikost</dt><dd class="mono">${esc(fVelikost(d.velikost))}</dd>
+                <dt>Verze struktury</dt><dd class="mono">${esc(d.verzeSchematu)}</dd>` : `<dt>Databáze</dt><dd>${esc(d ? d.nazev : '–')}</dd>
+                <dt>Server</dt><dd class="mono">${esc(d ? d.server : '–')}</dd>`}
                 ${h.statistiky ? `<dt>Obsah</dt><dd>${cislo(h.statistiky.cleni)} ${mnozne(h.statistiky.cleni, ['osoba', 'osoby', 'osob'])}, ${cislo(h.statistiky.fssPocet)} ${mnozne(h.statistiky.fssPocet, ['záznam', 'záznamy', 'záznamů'])} FSS</dd>` : ''}`;
-            $('#db-zaloha-popis').textContent = d && d.mssql
+            $('#db-zaloha-popis').textContent = sqlite
+                ? 'Data jsou v jednom souboru na tomto počítači. Kopie souboru .db se obnoví prostým nahrazením, záloha SQL poslouží pro přenos jinam.'
+                : d && d.mssql
                 ? 'Export dat tabulek GuestBooku ve formátu SQL. Pro úplnou zálohu serveru použijte nástroje Microsoft SQL Serveru (BACKUP DATABASE).'
                 : 'Kompletní záloha struktury i dat ve formátu SQL, kterou lze obnovit do MySQL nebo MariaDB.';
+            $('#db-zaloha-soubor').hidden = !sqlite;
+            $('#db-zaloha-soubor').disabled = !h.db;
             $$('#s-databaze [data-zaloha]').forEach(b => b.disabled = !h.db);
             await dbTabulky();
         }
@@ -3720,31 +2988,11 @@ async function stahniFss(typ, id) {
             const inp = document.createElement('input');
             inp.value = puvodni == null ? '' : puvodni;
             td.appendChild(inp);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             inp.focus(); inp.select();
             let hotovo = false;
             const uloz = async () => {
                 if (hotovo) return; hotovo = true;
                 const nova = inp.value;
-<<<<<<< HEAD
-                if (nova === (puvodni == null ? '' : puvodni)) { bunka.innerText = puvodni == null ? '' : puvodni; return; }
-                try {
-                    await volej('/api/admin/db-uprav', {
-                        method: 'POST', body: JSON.stringify({
-                            tabulka: dbStav.tabulka, pk: dbStav.pk, pkHodnota: dbStav.radky[radekIdx][dbStav.pk], sloupec, hodnota: nova
-                        })
-                    });
-                    dbStav.radky[radekIdx][sloupec] = nova;
-                    bunka.innerText = nova;
-                } catch (e) {
-                    bunka.innerText = puvodni == null ? '' : puvodni;
-                    alert('Uložení se nepovedlo: ' + e.message);
-                }
-            };
-            inp.addEventListener('keydown', ev => {
-                if (ev.key === 'Enter') uloz();
-                if (ev.key === 'Escape') { hotovo = true; bunka.innerText = puvodni == null ? '' : puvodni; }
-=======
                 if (nova === (puvodni == null ? '' : puvodni)) { obnov(puvodni); return; }
                 td.textContent = 'Ukládám…';
                 try {
@@ -3757,22 +3005,10 @@ async function stahniFss(typ, id) {
             inp.addEventListener('keydown', ev => {
                 if (ev.key === 'Enter') uloz();
                 if (ev.key === 'Escape') { ev.stopPropagation(); hotovo = true; obnov(puvodni); }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             });
             inp.addEventListener('blur', uloz);
         }
 
-<<<<<<< HEAD
-        function dbSmazRadek(radekIdx) {
-            const r = dbStav.radky[radekIdx];
-            potvrd('Smazat záznam?', dbStav.pk + ' = ' + r[dbStav.pk] + ' z tabulky ' + dbStav.tabulka + '. Tohle nejde vrátit.', async () => {
-                try {
-                    await volej('/api/admin/db-smaz', { method: 'POST', body: JSON.stringify({ tabulka: dbStav.tabulka, pk: dbStav.pk, pkHodnota: r[dbStav.pk] }) });
-                    dbNacti(dbStav.strana);
-                } catch (e) { alert('Smazání se nepovedlo: ' + e.message); }
-            });
-        }
-=======
         let rot = null, rotOdpocetDo = 0, rotIntervalUpraven = false;
         async function nactiRotaci() {
             try {
@@ -3874,6 +3110,7 @@ async function stahniFss(typ, id) {
             ['#na-teams', '#na-webhook', '#na-tajemstvi', '#na-ip-vstup'].forEach(s => $(s).disabled = ro);
             $('#na-oznameni-ulozit').disabled = ro;
             $('#na-ip-pridat').disabled = ro;
+            $('#na-email-pozn').innerHTML = 'Upozornění chodí na adresy recepce. Poštovní server a adresy nastavíte v záložce <button class="odkaz" data-nastaveni-zalozka="email">E-maily</button>.';
             $('#na-oznameni-ro').innerHTML = ro ? `<div class="upozorneni info">${ik('info')}<span>Konfigurační soubor serveru není zapisovatelný, nastavení lze jen zobrazit. Změnu proveďte v aplikaci GuestBook v Nastavení.</span></div>` : '';
             vykresliKanal();
             ipSeznam = n.povoleneIp.slice();
@@ -3941,10 +3178,535 @@ async function stahniFss(typ, id) {
             vykresliIp();
         });
 
+        function hostitelBunka(r) {
+            if (!r.hostitel && !r.ucel) return '<span class="tlumene">–</span>';
+            return `<div class="dva-radky" style="max-width:180px">${r.hostitel ? `<b>${esc(r.hostitel)}</b>` : ''}${r.ucel ? `<small title="${esc(r.ucel)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ucel)}</small>` : ''}</div>`;
+        }
+        function fVelikost(b) {
+            const n = Number(b) || 0;
+            if (n < 1024) return n + ' B';
+            if (n < 1024 * 1024) return (n / 1024).toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + ' kB';
+            return (n / 1024 / 1024).toLocaleString('cs-CZ', { maximumFractionDigits: 1 }) + ' MB';
+        }
+        function upozorneniHtml(typ, text, html) {
+            const ikony = { info: 'info', warn: 'pozor', bad: 'chyba', ok: 'ok-kruh' };
+            return `<div class="upozorneni ${typ === 'ok' ? 'info' : typ}">${ik(ikony[typ] || 'info')}<span>${html ? text : esc(text)}</span></div>`;
+        }
+        function zamkni(sel, ro) { $$(sel).forEach(el => el.disabled = ro); }
+
+        $('#db-zaloha-soubor').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try {
+                const r = await volej('/api/admin/zaloha-souboru', { surove: true });
+                stahniBlob(await r.blob(), nazevZHlavicky(r, 'guestbook_' + isoDatum(new Date()) + '.db'));
+                localStorage.setItem('gb-posledni-zaloha', String(Date.now()));
+                vykresliPosledniZalohu();
+                toast('Kopie databázového souboru byla stažena.');
+            } catch (err) { toast('Kopii databáze se nepodařilo vytvořit. ' + err.message, 'bad'); }
+        });
+
+        const host = { vse: [], nacteno: false, filtr: 'vse', zapnuto: true, duvod: '', rezim: null, upravuje: null };
+        async function nactiHostitele() {
+            if (!host.nacteno) { $('#ho-telo').innerHTML = kostraRadku(7, 5); $('#ho-prazdno').innerHTML = ''; }
+            try {
+                const [d, k] = await Promise.all([volej('/api/admin/hostitele'), volej('/api/admin/kiosek-nastaveni').catch(() => null)]);
+                host.vse = d.hostitele || [];
+                host.zapnuto = d.zapnuto !== false;
+                host.duvod = d.duvod || '';
+                host.rezim = k ? k.rezimHostitel : null;
+                host.nacteno = true;
+                vykresliHostitele();
+            } catch (e) {
+                if (e.status === 401) return;
+                $('#ho-telo').innerHTML = '';
+                $('#ho-prazdno').innerHTML = chybaStav(e, 'hostitele');
+            }
+        }
+        function vykresliHostitele() {
+            const vyp = !host.zapnuto;
+            zamkni('#ho-pridat, #ho-import, #ho-hledat, #ho-filtr button', vyp);
+            const aktivnich = host.vse.filter(h => h.aktivni).length;
+            let upo = '';
+            if (vyp) upo = upozorneniHtml('warn', host.duvod || 'Hostitelé nejsou u této databáze k dispozici.');
+            else if (host.rezim === 'vypnuto' && host.vse.length) upo = upozorneniHtml('info', 'Kiosek se teď na hostitele neptá. Zapnete to v <button class="odkaz" data-nastaveni-zalozka="kiosek">nastavení kiosku</button>.', true);
+            else if (host.rezim && host.rezim !== 'vypnuto' && !aktivnich) upo = upozorneniHtml('warn', 'Kiosek se na hostitele ptá, ale žádný hostitel není nabízen. Přidejte hostitele nebo je naimportujte.');
+            $('#ho-upozorneni').innerHTML = upo ? `<div style="margin-bottom:20px">${upo}</div>` : '';
+            $$('#ho-filtr button').forEach(b => {
+                b.setAttribute('aria-pressed', String(b.dataset.f === host.filtr));
+                const n = b.dataset.f === 'vse' ? host.vse.length : b.dataset.f === 'aktivni' ? aktivnich : host.vse.length - aktivnich;
+                b.innerHTML = esc({ vse: 'Všichni', aktivni: 'Na kiosku', neaktivni: 'Skrytí' }[b.dataset.f]) + (host.vse.length ? '<span class="pocet">' + cislo(n) + '</span>' : '');
+            });
+            const q = bezDiakritiky($('#ho-hledat').value.trim());
+            const seznam = host.vse.filter(h => (host.filtr === 'vse' || (host.filtr === 'aktivni') === h.aktivni) && (!q || bezDiakritiky([h.jmeno, h.email, h.oddeleni, h.telefon].join(' ')).includes(q)));
+            $('#ho-telo').innerHTML = seznam.map(h => {
+                const posl = naCas(h.posledni);
+                return `<tr class="klik${h.aktivni ? '' : ' skryty'}" data-hostitel="${Number(h.id)}" tabindex="0">
+                    <td><div class="osoba-bunka"><span class="avatar">${esc(inicialy(h.jmeno))}</span><div><b>${esc(h.jmeno)}</b><small>${h.email ? esc(h.email) : 'bez e-mailu'}</small></div></div></td>
+                    <td class="skryt-mobil">${h.oddeleni ? esc(h.oddeleni) : '<span class="tlumene">–</span>'}</td>
+                    <td class="skryt-tablet mono">${h.telefon ? esc(h.telefon) : '<span class="tlumene">–</span>'}</td>
+                    <td class="cislo skryt-mobil">${cislo(h.navstev)}</td>
+                    <td class="skryt-tablet">${posl ? `<span title="${esc(fDatum(posl) + ' ' + fCas(posl))}">${esc(fRelativne(posl))}</span>` : '<span class="tlumene">Zatím žádná</span>'}</td>
+                    <td><label class="prepinac" title="${h.aktivni ? 'Hostitel je na kiosku nabízen' : 'Hostitel je na kiosku skrytý'}"><input type="checkbox" data-aktivni="${Number(h.id)}" ${h.aktivni ? 'checked' : ''} ${vyp ? 'disabled' : ''} aria-label="Nabízet ${esc(h.jmeno)} na kiosku"><i></i></label></td>
+                    <td class="akce"><button class="btn btn-duch btn-maly" data-upravit="${Number(h.id)}" ${vyp ? 'disabled' : ''}>${ik('tuzka')}Upravit</button></td>
+                </tr>`;
+            }).join('');
+            if (!host.vse.length) $('#ho-prazdno').innerHTML = prazdnyStav({ ikona: 'hostitel', titulek: vyp ? 'Hostitelé nejsou k dispozici' : 'Zatím žádní hostitelé', text: vyp ? '' : 'Přidejte zaměstnance, za kterými návštěvy chodí, ručně nebo importem ze souboru CSV.', akce: vyp ? '' : `<div class="akce-radek" style="justify-content:center"><button class="btn btn-sekundarni" data-ho-akce="import">${ik('nahrat')}Import CSV</button><button class="btn btn-primarni" data-ho-akce="pridat">${ik('plus')}Přidat hostitele</button></div>` });
+            else if (!seznam.length) $('#ho-prazdno').innerHTML = prazdnyStav({ ikona: 'hledat', maly: true, titulek: 'Nic nenalezeno', text: 'Zkuste upravit hledaný výraz nebo filtr.' });
+            else $('#ho-prazdno').innerHTML = '';
+        }
+        $('#ho-hledat').addEventListener('input', () => vykresliHostitele());
+        $$('#ho-filtr button').forEach(b => b.onclick = () => { host.filtr = b.dataset.f; vykresliHostitele(); });
+        $('#ho-pridat').onclick = () => otevriHostitele(null);
+        $('#ho-import').onclick = () => otevriImport();
+        $('#ho-prazdno').addEventListener('click', e => { const b = e.target.closest('[data-ho-akce]'); if (b) b.dataset.hoAkce === 'import' ? otevriImport() : otevriHostitele(null); });
+        $('#ho-telo').addEventListener('change', async e => {
+            const cb = e.target.closest('[data-aktivni]');
+            if (!cb) return;
+            const h = host.vse.find(x => x.id === Number(cb.dataset.aktivni));
+            if (!h) return;
+            const nova = cb.checked;
+            cb.disabled = true;
+            try {
+                await posli('/api/admin/hostitel-aktivni', { id: h.id, aktivni: nova });
+                h.aktivni = nova;
+                toast(nova ? h.jmeno + ' se na kiosku znovu nabízí.' : h.jmeno + ' je na kiosku skrytý(á). Historie návštěv zůstává.');
+            } catch (err) { cb.checked = !nova; toast(err.message, 'bad'); }
+            vykresliHostitele();
+        });
+        $('#ho-telo').addEventListener('click', e => {
+            if (e.target.closest('label.prepinac')) return;
+            const tr = e.target.closest('tr[data-hostitel]');
+            if (!tr || !host.zapnuto) return;
+            otevriHostitele(host.vse.find(x => x.id === Number(tr.dataset.hostitel)) || null);
+        });
+        $('#ho-telo').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.target.tagName !== 'TR' || !host.zapnuto) return;
+            otevriHostitele(host.vse.find(x => x.id === Number(e.target.dataset.hostitel)) || null);
+        });
+        function otevriHostitele(h) {
+            host.upravuje = h;
+            $('#hd-titulek').textContent = h ? 'Upravit hostitele' : 'Nový hostitel';
+            $('#hd-jmeno').value = h ? h.jmeno : '';
+            $('#hd-email').value = h ? h.email : '';
+            $('#hd-telefon').value = h ? h.telefon : '';
+            $('#hd-oddeleni').value = h ? h.oddeleni : '';
+            $('#hd-aktivni').checked = h ? h.aktivni : true;
+            $('#hd-smazat').hidden = !h;
+            $('#hd-ulozit').textContent = h ? 'Uložit změny' : 'Přidat hostitele';
+            $('#hd-chyba').innerHTML = '';
+            $('#hd-oddeleni-seznam').innerHTML = [...new Set(host.vse.map(x => x.oddeleni).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'cs')).map(o => `<option value="${esc(o)}">`).join('');
+            $('#dlg-hostitel').showModal();
+            $('#hd-jmeno').focus();
+        }
+        $('#hd-zrusit').onclick = () => $('#dlg-hostitel').close();
+        $('#hd-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const telo = { jmeno: $('#hd-jmeno').value.trim(), email: $('#hd-email').value.trim(), telefon: $('#hd-telefon').value.trim(), oddeleni: $('#hd-oddeleni').value.trim(), aktivni: $('#hd-aktivni').checked };
+            const h = host.upravuje;
+            if (h) telo.id = h.id;
+            const chyba = t => { $('#hd-chyba').innerHTML = upozorneniHtml('bad', t); };
+            if (telo.jmeno.length < 2) { chyba('Zadejte jméno a příjmení hostitele.'); $('#hd-jmeno').focus(); return; }
+            if (telo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(telo.email)) { chyba('E-mail nemá správný tvar, například jana.novakova@vasefirma.cz.'); $('#hd-email').focus(); return; }
+            sTlacitkem($('#hd-ulozit'), async () => {
+                try {
+                    await posli('/api/admin/hostitel', telo);
+                    $('#dlg-hostitel').close();
+                    toast(h ? 'Změny u hostitele ' + telo.jmeno + ' byly uloženy.' : telo.jmeno + ' byl(a) přidán(a) mezi hostitele.');
+                    await nactiHostitele();
+                } catch (err) { chyba(err.message); }
+            });
+        });
+        $('#hd-smazat').onclick = async () => {
+            const h = host.upravuje;
+            if (!h) return;
+            $('#dlg-hostitel').close();
+            const ok = await potvrd({
+                titulek: 'Smazat hostitele ' + h.jmeno + '?',
+                text: (h.navstev ? 'U ' + cislo(h.navstev) + ' ' + (h.navstev === 1 ? 'návštěvy' : 'návštěv') + ' zůstane záznam bez hostitele. ' : '') + 'Pokud jen odešel z firmy, stačí ho na kiosku skrýt a historie zůstane úplná.',
+                tlacitko: 'Smazat', nebezpecne: true, ikona: 'kos'
+            });
+            if (!ok) return;
+            try {
+                await posli('/api/admin/hostitel-smaz', { id: h.id });
+                toast('Hostitel ' + h.jmeno + ' byl smazán.');
+                await nactiHostitele();
+            } catch (err) { toast(err.message, 'bad'); }
+        };
+
+        let importCsv = null;
+        function otevriImport() {
+            importCsv = null;
+            $('#im-vstup').value = '';
+            $('#im-soubor').textContent = 'Vyberte nebo přetáhněte soubor CSV';
+            $('#im-nahled').innerHTML = '';
+            $('#im-potvrdit').disabled = true;
+            $('#im-potvrdit').textContent = 'Importovat';
+            $('#dlg-import').showModal();
+        }
+        $('#im-zrusit').onclick = () => $('#dlg-import').close();
+        $('#im-vzor').onclick = () => stahniBlob(new Blob(['﻿Jméno;E-mail;Oddělení;Telefon\r\n'], { type: 'text/csv;charset=utf-8' }), 'hostitele_vzor.csv');
+        $('#im-vstup').addEventListener('change', e => { const f = e.target.files[0]; if (f) nactiCsv(f); });
+        ['dragenter', 'dragover'].forEach(t => $('#im-dropzona').addEventListener(t, e => { e.preventDefault(); $('#im-dropzona').classList.add('nad'); }));
+        ['dragleave', 'drop'].forEach(t => $('#im-dropzona').addEventListener(t, () => $('#im-dropzona').classList.remove('nad')));
+        $('#im-dropzona').addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) nactiCsv(f); });
+        async function nactiCsv(f) {
+            importCsv = null;
+            $('#im-potvrdit').disabled = true;
+            $('#im-soubor').textContent = f.name;
+            if (f.size > 900 * 1024) { $('#im-nahled').innerHTML = '<div style="margin-top:14px">' + upozorneniHtml('bad', 'Soubor je příliš velký. Nejvýše 2 000 hostitelů v jednom importu.') + '</div>'; return; }
+            const buf = await f.arrayBuffer();
+            let text;
+            try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+            catch (e) { text = new TextDecoder('windows-1250').decode(buf); }
+            text = text.replace(/^﻿/, '');
+            $('#im-nahled').innerHTML = '<div style="margin-top:16px"><span class="kostra" style="height:64px;border-radius:12px"></span></div>';
+            try {
+                const r = await posli('/api/admin/hostitele-import', { csv: text, nanecisto: true });
+                importCsv = text;
+                vykresliImport(r);
+            } catch (err) { $('#im-nahled').innerHTML = '<div style="margin-top:14px">' + upozorneniHtml('bad', err.message) + '</div>'; }
+        }
+        function vykresliImport(r) {
+            const celkem = r.pridano + r.upraveno;
+            const radky = (r.nahled || []).map(h => `<tr><td><b style="font-weight:600">${esc(h.jmeno)}</b></td><td class="skryt-mobil">${esc(h.email || '–')}</td><td class="skryt-mobil">${esc(h.oddeleni || '–')}</td><td>${h.akce === 'upravit' ? '<span class="stitek maly">aktualizace</span>' : '<span class="stitek ok maly">nový</span>'}</td></tr>`).join('');
+            $('#im-nahled').innerHTML = `
+                <div class="import-souhrn">
+                    <div><small>Noví hostitelé</small><b>${cislo(r.pridano)}</b></div>
+                    <div><small>Aktualizace</small><b>${cislo(r.upraveno)}</b></div>
+                    <div><small>Řádky s chybou</small><b style="${r.chyby.length ? 'color:var(--bad-text)' : ''}">${cislo(r.chyby.length)}</b></div>
+                </div>
+                ${radky ? `<div class="import-tabulka"><table class="tabulka"><thead><tr><th>Jméno</th><th class="skryt-mobil">E-mail</th><th class="skryt-mobil">Oddělení</th><th></th></tr></thead><tbody>${radky}</tbody></table></div>${celkem > r.nahled.length ? `<p class="napoveda-text" style="margin-top:8px">Zobrazeno prvních ${cislo(r.nahled.length)} z ${cislo(celkem)}.</p>` : ''}` : ''}
+                ${r.chyby.length ? `<ul class="import-chyby">${r.chyby.map(c => `<li>Řádek ${Number(c.radek)}: ${esc(c.duvod)}</li>`).join('')}</ul>` : ''}
+                ${!celkem ? '<div style="margin-top:14px">' + upozorneniHtml('warn', 'V souboru není žádný hostitel k importu. Zkontrolujte, že obsahuje sloupec se jménem.') + '</div>' : ''}`;
+            $('#im-potvrdit').disabled = !celkem;
+            $('#im-potvrdit').textContent = celkem ? 'Importovat ' + cislo(celkem) + ' ' + mnozne(celkem, ['hostitele', 'hostitele', 'hostitelů']) : 'Importovat';
+        }
+        $('#im-potvrdit').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            if (!importCsv) return;
+            try {
+                const r = await posli('/api/admin/hostitele-import', { csv: importCsv, nanecisto: false });
+                $('#dlg-import').close();
+                toast('Import dokončen: ' + cislo(r.pridano) + ' ' + mnozne(r.pridano, ['nový', 'noví', 'nových']) + ', ' + cislo(r.upraveno) + ' ' + mnozne(r.upraveno, ['aktualizovaný', 'aktualizovaní', 'aktualizovaných']) + (r.chyby.length ? ', ' + cislo(r.chyby.length) + ' ' + mnozne(r.chyby.length, ['řádek přeskočen', 'řádky přeskočeny', 'řádků přeskočeno']) : '') + '.');
+                await nactiHostitele();
+            } catch (err) { toast(err.message, 'bad'); }
+        });
+
+        const ZALOZKY = ['system', 'email', 'kiosek'];
+        let zalozkaNastaveni = ZALOZKY.includes(sessionStorage.getItem('gb-zalozka')) ? sessionStorage.getItem('gb-zalozka') : 'system';
+        function prepniZalozku(z, fokus) {
+            if (!ZALOZKY.includes(z)) z = 'system';
+            zalozkaNastaveni = z;
+            sessionStorage.setItem('gb-zalozka', z);
+            $$('#na-zalozky [role="tab"]').forEach(b => {
+                const ano = b.dataset.zalozka === z;
+                b.setAttribute('aria-selected', String(ano));
+                b.tabIndex = ano ? 0 : -1;
+                if (ano && fokus) b.focus();
+            });
+            ZALOZKY.forEach(k => { $('#za-' + k).hidden = k !== z; });
+            if (z === 'email') nactiEmaily();
+            if (z === 'kiosek') nactiKiosek();
+        }
+        $$('#na-zalozky [role="tab"]').forEach(b => b.onclick = () => prepniZalozku(b.dataset.zalozka));
+        $('#na-zalozky').addEventListener('keydown', e => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            e.preventDefault();
+            const i = ZALOZKY.indexOf(zalozkaNastaveni);
+            const j = e.key === 'Home' ? 0 : e.key === 'End' ? ZALOZKY.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + ZALOZKY.length) % ZALOZKY.length;
+            prepniZalozku(ZALOZKY[j], true);
+        });
+
+        let em = null;
+        let emPredvolba = '';
+        let emNahledTyp = 'hostitel';
+        const EM_TYPY = { hostitel: 'Hostiteli', navstevnik: 'Návštěvníkovi', prehled: 'Denní přehled', hlaseni: 'Upozornění', test: 'Zkušební' };
+        async function nactiEmaily() {
+            try { em = await volej('/api/admin/email'); }
+            catch (e) { if (e.status !== 401) $('#em-ro').innerHTML = '<div style="margin-bottom:20px">' + upozorneniHtml('bad', 'Nastavení e-mailů se nepodařilo načíst. ' + e.message) + '</div>'; return; }
+            const n = em.nastaveni;
+            $('#em-host').value = n.host || '';
+            $('#em-port').value = n.host ? n.port : '';
+            $('#em-zabezpeceni').value = n.zabezpeceni || 'starttls';
+            $('#em-uzivatel').value = n.uzivatel || '';
+            $('#em-odesilatel').value = n.odesilatel || '';
+            $('#em-heslo').value = '';
+            $('#em-heslo').placeholder = n.hesloUlozeno ? 'Uloženo, vyplňte jen pro změnu' : '';
+            $('#em-heslo-pozn').textContent = n.hesloUlozeno ? 'Heslo je uložené na serveru a nikdy se nezobrazuje.' : '';
+            $('#em-vysledek').innerHTML = '';
+            emPredvolba = n.predvolba || '';
+            vykresliPredvolbu();
+            $('#em-stav').innerHTML = n.nastaveno ? '<span class="stitek ok"><span class="tecka ok"></span>Nastaveno</span>' : '<span class="stitek">Nenastaveno</span>';
+            $('#em-hostitel').checked = n.hostitel;
+            $('#em-navstevnik').checked = n.navstevnik;
+            $('#em-prehled').checked = n.denniPrehled;
+            $('#em-cas').value = n.denniCas || '07:30';
+            $('#em-recepce').value = (n.recepce || []).join(', ');
+            $('#em-hostitel-pozn').textContent = em.hostiteleZapnuti ? 'Hostitel vybraný na kiosku dostane e-mail, že na něj návštěva čeká na recepci.' : 'Hostitelé nejsou u této databáze k dispozici.';
+            const p = em.posledniPrehled;
+            $('#em-posledni-prehled').textContent = p ? 'Naposledy ' + fDatum(new Date(p + 'T12:00:00')) : '';
+            const ro = !em.lzeUpravit;
+            zamkni('#za-email input, #za-email select, #za-email textarea, #em-ulozit-server, #em-ulozit-volby, #em-odebrat', ro);
+            $('#em-hostitel').disabled = ro || !em.hostiteleZapnuti;
+            $('#em-odebrat').hidden = !n.host;
+            $('#em-ro').innerHTML = ro ? '<div style="margin-bottom:20px">' + upozorneniHtml('info', 'Konfigurační soubor serveru není zapisovatelný, nastavení lze jen zobrazit.') + '</div>' : '';
+            if (!n.nastaveno && !ro) $('#em-ro').innerHTML = '<div style="margin-bottom:20px">' + upozorneniHtml('info', 'E-maily zatím nejsou nastavené. Vyberte poskytovatele, vyplňte přihlašovací údaje a ověřte je tlačítkem Otestovat spojení.') + '</div>';
+            if (!$('#em-test-komu').value && n.recepce && n.recepce.length) $('#em-test-komu').value = n.recepce[0];
+            zamkni('#em-test-poslat, #em-prehled-ted', !n.nastaveno);
+            vykresliFrontu(em.fronta);
+            nactiNahled();
+        }
+        function vykresliPredvolbu() {
+            $$('#em-predvolba button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === emPredvolba)));
+            const pv = em && em.predvolby[emPredvolba];
+            $('#em-predvolba-tip').textContent = pv ? pv.napoveda : 'Vyberte, kde máte e-mailovou schránku. Server a port se doplní samy.';
+        }
+        $$('#em-predvolba button').forEach(b => b.onclick = () => {
+            if (!em || !em.lzeUpravit) return;
+            emPredvolba = b.dataset.p;
+            const pv = em.predvolby[emPredvolba];
+            if (pv) {
+                const bylaPredvolba = Object.values(em.predvolby).some(x => x.host && x.host === $('#em-host').value.trim());
+                if (pv.host || bylaPredvolba) $('#em-host').value = pv.host;
+                $('#em-port').value = pv.port;
+                $('#em-zabezpeceni').value = pv.zabezpeceni;
+            }
+            vykresliPredvolbu();
+            $('#em-vysledek').innerHTML = '';
+            (pv && pv.host ? $('#em-uzivatel') : $('#em-host')).focus();
+        });
+        $('#em-zabezpeceni').addEventListener('change', () => {
+            const port = Number($('#em-port').value);
+            const v = $('#em-zabezpeceni').value;
+            if (!port || [25, 465, 587].includes(port)) $('#em-port').value = v === 'ssl' ? 465 : v === 'starttls' ? 587 : 25;
+        });
+        $('#em-host').addEventListener('input', () => {
+            const h = $('#em-host').value.trim().toLowerCase();
+            const shoda = em ? Object.entries(em.predvolby).find(([k, x]) => x.host && x.host === h) : null;
+            const nova = shoda ? shoda[0] : (h ? 'vlastni' : emPredvolba);
+            if (nova !== emPredvolba) { emPredvolba = nova; vykresliPredvolbu(); }
+        });
+        $('#em-uzivatel').addEventListener('change', () => {
+            const u = $('#em-uzivatel').value.trim();
+            if (!$('#em-odesilatel').value.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) $('#em-odesilatel').value = u;
+        });
+        function formularSmtp() {
+            return { host: $('#em-host').value.trim(), port: Number($('#em-port').value) || undefined, zabezpeceni: $('#em-zabezpeceni').value, uzivatel: $('#em-uzivatel').value.trim(), heslo: $('#em-heslo').value, odesilatel: $('#em-odesilatel').value.trim() };
+        }
+        function overFormularSmtp() {
+            const f = formularSmtp();
+            if (!f.host) { $('#em-vysledek').innerHTML = upozorneniHtml('bad', 'Vyplňte adresu serveru SMTP nebo vyberte poskytovatele.'); $('#em-host').focus(); return null; }
+            if (!f.odesilatel && !f.uzivatel) { $('#em-vysledek').innerHTML = upozorneniHtml('bad', 'Vyplňte adresu odesílatele.'); $('#em-odesilatel').focus(); return null; }
+            return f;
+        }
+        $('#em-test-spojeni').onclick = e => {
+            const f = overFormularSmtp();
+            if (!f) return;
+            sTlacitkem(e.currentTarget, async () => {
+                $('#em-vysledek').innerHTML = upozorneniHtml('info', 'Připojuji se k serveru ' + f.host + '…');
+                try {
+                    const r = await posli('/api/admin/email-test-spojeni', f);
+                    $('#em-vysledek').innerHTML = upozorneniHtml('ok', r.zprava || 'Spojení i přihlášení proběhlo v pořádku.');
+                } catch (err) { $('#em-vysledek').innerHTML = upozorneniHtml('bad', err.message); }
+            });
+        };
+        $('#em-ulozit-server').onclick = e => {
+            const f = overFormularSmtp();
+            if (!f) return;
+            sTlacitkem(e.currentTarget, async () => {
+                try {
+                    await posli('/api/admin/email-nastaveni', f);
+                    toast('Nastavení poštovního serveru bylo uloženo.');
+                    await nactiEmaily();
+                } catch (err) { $('#em-vysledek').innerHTML = upozorneniHtml('bad', err.message); }
+            });
+        };
+        $('#em-odebrat').onclick = async () => {
+            const ok = await potvrd({ titulek: 'Odebrat nastavení e-mailu?', text: 'Smaže se server, přihlašovací jméno i uložené heslo. GuestBook přestane posílat všechny e-maily.', tlacitko: 'Odebrat', nebezpecne: true, ikona: 'mail' });
+            if (!ok) return;
+            try {
+                await posli('/api/admin/email-nastaveni', { smazat: true });
+                toast('Nastavení e-mailu bylo odebráno.');
+                emPredvolba = '';
+                await nactiEmaily();
+            } catch (err) { toast(err.message, 'bad'); }
+        };
+        $('#em-ulozit-volby').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try {
+                await posli('/api/admin/email-nastaveni', { hostitel: $('#em-hostitel').checked, navstevnik: $('#em-navstevnik').checked, denniPrehled: $('#em-prehled').checked, denniCas: $('#em-cas').value || '07:30', recepce: $('#em-recepce').value });
+                toast(em && em.nastaveni.nastaveno ? 'Volby e-mailů byly uloženy.' : 'Volby byly uloženy. E-maily se začnou posílat po nastavení poštovního serveru.', em && em.nastaveni.nastaveno ? 'ok' : 'warn');
+                await nactiEmaily();
+            } catch (err) { toast(err.message, 'bad'); }
+        });
+        $('#em-prehled-ted').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try { const r = await posli('/api/admin/email-prehled'); toast(r.zprava || 'Denní přehled byl zařazen k odeslání.'); setTimeout(nactiEmaily, 2500); }
+            catch (err) { toast(err.message, 'bad'); }
+        });
+        $('#em-test-poslat').onclick = e => {
+            const komu = $('#em-test-komu').value.trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(komu)) { toast('Zadejte platnou e-mailovou adresu příjemce.', 'bad'); $('#em-test-komu').focus(); return; }
+            sTlacitkem(e.currentTarget, async () => {
+                try {
+                    const f = formularSmtp();
+                    const r = await posli('/api/admin/email-test', f.host ? { ...f, komu } : { komu });
+                    toast(r.zprava || 'Zkušební e-mail byl odeslán.');
+                } catch (err) { toast(err.message, 'bad'); }
+            });
+        };
+        function vykresliFrontu(f) {
+            if (!f) return;
+            const chyb = f.log.filter(l => l.stav !== 'odeslano').length;
+            $('#zt-email-tecka').hidden = !(f.cekajici || (f.posledniChyba && f.log[0] && f.log[0].stav !== 'odeslano'));
+            $('#zt-email-tecka').className = 'tecka ' + (f.cekajici ? 'warn' : 'bad');
+            const odeslano = f.log.filter(l => l.stav === 'odeslano').length;
+            $('#em-fronta-souhrn').innerHTML = (f.cekajici ? `<span class="stitek warn"><span class="tecka warn"></span>${cislo(f.cekajici)} ${mnozne(f.cekajici, ['čeká', 'čekají', 'čeká'])} na odeslání</span>` : '<span class="stitek ok"><span class="tecka ok"></span>Nic nečeká</span>')
+                + (f.log.length ? `<span class="stitek">${cislo(odeslano)} ${mnozne(odeslano, ['odeslaný', 'odeslané', 'odeslaných'])}</span>` : '')
+                + (chyb ? `<span class="stitek bad">${cislo(chyb)} ${mnozne(chyb, ['chyba', 'chyby', 'chyb'])}</span>` : '');
+            const cekajici = f.cekajiciSeznam.map(c => ({ cas: c.dalsiPokus, typ: c.typ, komu: c.komu, predmet: c.predmet, stav: 'ceka', zprava: c.chyba, pokus: c.pokusu }));
+            const polozky = cekajici.concat(f.log).slice(0, 6);
+            $('#em-log').innerHTML = polozky.length ? polozky.map(l => {
+                const d = new Date(l.cas);
+                const stitek = l.stav === 'odeslano' ? '<span class="stitek ok maly">odesláno</span>' : l.stav === 'ceka' ? '<span class="stitek warn maly">další pokus ' + esc(fCas(d)) + '</span>' : l.stav === 'chyba' ? '<span class="stitek warn maly">zkusí znovu</span>' : '<span class="stitek bad maly">neodesláno</span>';
+                return `<li><time datetime="${esc(l.cas)}">${l.stav === 'ceka' ? 'čeká' : esc(stejnyDen(d, tedServer()) ? fCas(d) : fDatumKratce(d) + ' ' + fCas(d))}</time><div><b title="${esc(l.predmet)}">${esc(EM_TYPY[l.typ] || 'E-mail')} · ${esc((l.komu || []).join(', '))}</b>${l.stav !== 'odeslano' && l.zprava ? `<small class="chyba">${esc(l.zprava)}</small>` : `<small>${esc(l.predmet)}</small>`}</div>${stitek}</li>`;
+            }).join('') : '<li style="display:block;color:var(--muted);font-family:var(--font-text)">Zatím nebyl odeslán žádný e-mail.</li>';
+            zamkni('#em-fronta-znovu, #em-fronta-zahodit', !f.cekajici);
+        }
+        $('#em-fronta-znovu').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try { await posli('/api/admin/email-fronta-znovu'); toast('Čekající e-maily se odesílají.'); setTimeout(nactiEmaily, 2500); }
+            catch (err) { toast(err.message, 'bad'); }
+        });
+        $('#em-fronta-zahodit').onclick = async e => {
+            const btn = e.currentTarget;
+            const ok = await potvrd({ titulek: 'Zahodit čekající e-maily?', text: 'E-maily, které se zatím nepodařilo odeslat, se už odesílat nebudou.', tlacitko: 'Zahodit', nebezpecne: true, ikona: 'kos' });
+            if (!ok) return;
+            sTlacitkem(btn, async () => {
+                try { const r = await posli('/api/admin/email-fronta-zrusit'); toast(cislo(r.zruseno) + ' ' + mnozne(r.zruseno, ['e-mail byl zahozen', 'e-maily byly zahozeny', 'e-mailů bylo zahozeno']) + '.'); await nactiEmaily(); }
+                catch (err) { toast(err.message, 'bad'); }
+            });
+        };
+        async function nactiNahled() {
+            $$('#em-nahled-typ button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === emNahledTyp)));
+            try {
+                const n = await volej('/api/admin/email-nahled/' + emNahledTyp);
+                $('#em-nahled-predmet').innerHTML = 'Předmět: <b>' + esc(n.predmet) + '</b>';
+                $('#em-nahled').srcdoc = n.html;
+            } catch (e) { if (e.status !== 401) $('#em-nahled-predmet').textContent = 'Náhled se nepodařilo načíst. ' + e.message; }
+        }
+        $$('#em-nahled-typ button').forEach(b => b.onclick = () => { emNahledTyp = b.dataset.t; nactiNahled(); });
+        $$('#em-nahled-sirka button').forEach(b => b.onclick = () => {
+            $$('#em-nahled-sirka button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            $('#em-nahled-obal').classList.toggle('telefon', b.dataset.s === 'telefon');
+        });
+
+        let ki = null;
+        let kiGdpr = null;
+        const kiRezim = { hostitel: 'vypnuto', ucel: 'vypnuto' };
+        function textLhuty(dni) {
+            const n = Number(dni) || 365;
+            if (n % 365 === 0) { const r = n / 365; return r === 1 ? 'po dobu 1 roku' : 'po dobu ' + r + ' let'; }
+            return n === 1 ? 'po dobu 1 dne' : 'po dobu ' + n + ' dní';
+        }
+        async function nactiKiosek() {
+            const [a, b, c] = await Promise.allSettled([volej('/api/admin/kiosek-nastaveni'), volej('/api/admin/gdpr'), volej('/api/admin/hostitele')]);
+            if (a.status !== 'fulfilled' || b.status !== 'fulfilled') {
+                const e = a.reason || b.reason;
+                if (e && e.status !== 401) $('#ki-ro').innerHTML = '<div style="margin-bottom:20px">' + upozorneniHtml('bad', 'Nastavení kiosku se nepodařilo načíst. ' + e.message) + '</div>';
+                return;
+            }
+            ki = a.value;
+            kiGdpr = b.value;
+            const hostitele = c.status === 'fulfilled' ? (c.value.hostitele || []) : [];
+            kiRezim.hostitel = ki.rezimHostitel;
+            kiRezim.ucel = ki.rezimUcel;
+            vykresliRezimy();
+            const aktivnich = hostitele.filter(h => h.aktivni).length;
+            $('#ki-hostitel-pozn').innerHTML = !ki.hostiteleZapnuti ? esc(ki.duvodVypnuti || 'Hostitelé nejsou u této databáze k dispozici.')
+                : aktivnich ? 'Na kiosku se nabízí ' + cislo(aktivnich) + ' ' + mnozne(aktivnich, ['hostitel', 'hostitelé', 'hostitelů']) + '. Seznam upravíte v sekci <button class="odkaz" data-jdi="hostitele">Hostitelé</button>.'
+                : 'Seznam hostitelů je zatím prázdný. Přidejte je v sekci <button class="odkaz" data-jdi="hostitele">Hostitelé</button>.';
+            $('#ki-stitek').checked = !!ki.stitek;
+            const sel = $('#ki-lhuta');
+            const dni = String(kiGdpr.dni);
+            if (![...sel.options].some(o => o.value === dni)) { const o = document.createElement('option'); o.value = dni; o.textContent = cislo(kiGdpr.dni) + ' ' + mnozne(kiGdpr.dni, ['den', 'dny', 'dní']); sel.appendChild(o); }
+            sel.value = dni;
+            $('#ki-auto').checked = !!kiGdpr.autoMazani;
+            vykresliGdprInfo();
+            $('#ki-text').value = kiGdpr.vlastniText || kiGdpr.vychoziText;
+            vykresliGdprText();
+            const ro = !ki.lzeUpravit;
+            zamkni('#za-kiosek input, #za-kiosek select, #za-kiosek textarea, #za-kiosek .segment button, #ki-ulozit, #ki-gdpr-ulozit, #ki-text-ulozit, #ki-text-vychozi', ro);
+            if (!ki.hostiteleZapnuti) zamkni('#ki-hostitel button', true);
+            $('#ki-ro').innerHTML = ro ? '<div style="margin-bottom:20px">' + upozorneniHtml('info', 'Konfigurační soubor serveru není zapisovatelný, nastavení lze jen zobrazit.') + '</div>' : '';
+        }
+        function vykresliRezimy() {
+            ['hostitel', 'ucel'].forEach(k => $$('#ki-' + k + ' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === kiRezim[k]))));
+        }
+        ['hostitel', 'ucel'].forEach(k => $$('#ki-' + k + ' button').forEach(b => b.onclick = () => { kiRezim[k] = b.dataset.r; vykresliRezimy(); }));
+        function vykresliGdprInfo() {
+            const g = kiGdpr;
+            if (!g) return;
+            const zmenena = Number($('#ki-lhuta').value) !== g.dni;
+            const k = g.keSmazani;
+            const pb = g.posledniBeh;
+            const pbDatum = pb ? new Date(pb.cas) : null;
+            $('#ki-gdpr-info').innerHTML = `
+                <dt>Ke smazání</dt><dd>${zmenena ? '<span class="tlumene" style="color:var(--muted)">Spočítá se po uložení lhůty</span>' : k ? (k.navstev || k.osob ? cislo(k.navstev) + ' ' + mnozne(k.navstev, ['návštěva', 'návštěvy', 'návštěv']) + ', ' + cislo(k.osob) + ' ' + mnozne(k.osob, ['osoba', 'osoby', 'osob']) : 'Nic, všechny údaje jsou v rámci lhůty') : '–'}</dd>
+                <dt>Starší než</dt><dd class="mono">${k && !zmenena ? esc(fDatum(naCas(k.hranice))) : '–'}</dd>
+                <dt>Poslední mazání</dt><dd>${pb ? esc(fDatum(pbDatum) + ' v ' + fCas(pbDatum)) + ' · ' + cislo(pb.navstev) + ' ' + mnozne(pb.navstev, ['návštěva', 'návštěvy', 'návštěv']) + ', ' + cislo(pb.osob) + ' ' + mnozne(pb.osob, ['osoba', 'osoby', 'osob']) : 'Zatím neproběhlo'}</dd>`;
+            $('#ki-smazat-ted').disabled = zmenena || !k || (!k.navstev && !k.osob) || (ki && !ki.lzeUpravit);
+        }
+        $('#ki-lhuta').addEventListener('change', () => { vykresliGdprInfo(); vykresliGdprText(); });
+        function vykresliGdprText() {
+            const firma = (kiGdpr && kiGdpr.firma) || NAZEV_FIRMY || 'správce';
+            const text = ($('#ki-text').value.trim() || (kiGdpr ? kiGdpr.vychoziText : '')).replace(/\{firma\}/g, firma).replace(/\{lhuta\}/g, textLhuty($('#ki-lhuta').value)).replace(/\{dni\}/g, $('#ki-lhuta').value).replace(/([^.])\.\.(?!\.)/g, '$1.');
+            const odstavce = text.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+            const nadpis = odstavce.length > 1 && odstavce[0].length < 90 && !odstavce[0].includes('\n') ? odstavce.shift() : '';
+            $('#ki-text-nahled').innerHTML = (nadpis ? `<h4>${esc(nadpis)}</h4>` : '') + odstavce.map(o => `<p>${esc(o).replace(/\n/g, '<br>')}</p>`).join('');
+            const vlastni = kiGdpr && $('#ki-text').value.trim() && $('#ki-text').value.trim() !== kiGdpr.vychoziText.trim();
+            $('#ki-text-stav').innerHTML = vlastni ? '<span class="stitek">Vlastní text</span>' : '<span class="stitek ok"><span class="tecka ok"></span>Výchozí text</span>';
+        }
+        $('#ki-text').addEventListener('input', vykresliGdprText);
+        $('#ki-text-vychozi').onclick = () => { if (!kiGdpr) return; $('#ki-text').value = kiGdpr.vychoziText; vykresliGdprText(); toast('Výchozí text je vložen. Platit začne po uložení.', 'info'); };
+        $('#ki-ulozit').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try {
+                const telo = { ucel: kiRezim.ucel, stitek: $('#ki-stitek').checked };
+                if (ki && ki.hostiteleZapnuti) telo.hostitel = kiRezim.hostitel;
+                await posli('/api/admin/nastaveni-kiosku', telo);
+                toast('Nastavení kiosku bylo uloženo.');
+                await nactiKiosek();
+            } catch (err) { toast(err.message, 'bad'); }
+        });
+        $('#ki-gdpr-ulozit').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try {
+                await posli('/api/admin/nastaveni-kiosku', { uchovavatDni: Number($('#ki-lhuta').value), automaticky: $('#ki-auto').checked });
+                toast($('#ki-auto').checked ? 'Lhůta uložena. Starší údaje se budou mazat automaticky každý den.' : 'Lhůta uložena. Automatické mazání je vypnuté.', $('#ki-auto').checked ? 'ok' : 'warn');
+                await nactiKiosek();
+            } catch (err) { toast(err.message, 'bad'); }
+        });
+        $('#ki-smazat-ted').onclick = async e => {
+            const btn = e.currentTarget;
+            const k = kiGdpr && kiGdpr.keSmazani;
+            if (!k) return;
+            const ok = await potvrd({ titulek: 'Smazat prošlé údaje?', text: 'Trvale se smaže ' + cislo(k.navstev) + ' ' + mnozne(k.navstev, ['návštěva', 'návštěvy', 'návštěv']) + ' starších než ' + fDatum(naCas(k.hranice)) + ', jejich podpisy a ' + cislo(k.osob) + ' ' + mnozne(k.osob, ['osoba', 'osoby', 'osob']) + ', které od té doby nepřišly. Tuto akci nelze vrátit.', tlacitko: 'Smazat trvale', nebezpecne: true, ikona: 'kos' });
+            if (!ok) return;
+            sTlacitkem(btn, async () => {
+                try {
+                    const r = await posli('/api/admin/gdpr-mazani', { potvrzeni: true });
+                    toast('Smazáno ' + cislo(r.navstev) + ' ' + mnozne(r.navstev, ['návštěva', 'návštěvy', 'návštěv']) + ' a ' + cislo(r.osob) + ' ' + mnozne(r.osob, ['osoba', 'osoby', 'osob']) + '.');
+                    await nactiKiosek();
+                    nactiZdravi();
+                } catch (err) { toast(err.message, 'bad'); }
+            });
+        };
+        $('#ki-text-ulozit').onclick = e => sTlacitkem(e.currentTarget, async () => {
+            try {
+                await posli('/api/admin/nastaveni-kiosku', { gdprText: $('#ki-text').value });
+                toast('Text informací o zpracování osobních údajů byl uložen.');
+                await nactiKiosek();
+            } catch (err) { toast(err.message, 'bad'); }
+        });
+
         const ZKRATKY = [
             [['/'], 'Hledat v aktuální sekci'],
             [['1'], 'Přehled'], [['2'], 'V budově'], [['3'], 'Osoby'], [['4'], 'Docházka'],
-            [['5'], 'Pokyny'], [['6'], 'Databáze a zálohy'], [['7'], 'Nastavení'],
+            [['5'], 'Hostitelé'], [['6'], 'Pokyny'], [['7'], 'Databáze a zálohy'], [['8'], 'Nastavení'],
             [['R'], 'Obnovit data'], [['Esc'], 'Zavřít detail nebo dialog'], [['?'], 'Zobrazit zkratky']
         ];
         const zkratkyHtml = ZKRATKY.map(([k, t]) => `<div><span>${esc(t)}</span><span>${k.map(x => `<kbd>${esc(x)}</kbd>`).join('')}</span></div>`).join('');
@@ -3969,7 +3731,7 @@ async function stahniFss(typ, id) {
             } else if (e.key === '?') {
                 e.preventDefault();
                 $('#dlg-zkratky').showModal();
-            } else if (/^[1-7]$/.test(e.key)) {
+            } else if (/^[1-8]$/.test(e.key)) {
                 prejdi(PORADI_SEKCI[Number(e.key) - 1]);
             } else if (e.key === 'r' || e.key === 'R') {
                 $('#obnovit-btn').click();
@@ -3982,7 +3744,6 @@ async function stahniFss(typ, id) {
         nactiNastaveniData();
         nactiRotaci();
         zobraz(location.hash.slice(1) || 'prehled');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     </script>
 </body>
 

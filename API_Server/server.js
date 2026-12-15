@@ -31,7 +31,7 @@ const CONFIG = {
     ADMIN_PORT: Number(ENV.ADMIN_PORT) || 8889,
     ADMIN_HESLO: ENV.ADMIN_HESLO || '',
     OZNAMENI: {
-        kanal: ((k => (k === 'discord' || k === 'email') ? 'none' : k)((ENV.OZNAMENI_KANAL || 'none').toLowerCase())),
+        kanal: ((k => ['none', 'teams', 'webhook', 'email'].includes(k) ? k : 'none')((ENV.OZNAMENI_KANAL || 'none').toLowerCase())),
         teamsUrl: ENV.OZNAMENI_TEAMS_URL || '',
         webhookUrl: ENV.OZNAMENI_WEBHOOK_URL || '',
         webhookTajemstvi: ENV.OZNAMENI_WEBHOOK_TAJEMSTVI || ''
@@ -120,7 +120,19 @@ function decryptFss(payloadB64) {
     return Buffer.concat([d.update(data), d.final()]).toString('utf-8');
 }
 
-const DB_TYP = (ENV.DB_TYP || 'mysql').toLowerCase();
+function urciTypDatabaze(env) {
+    const t = String(env.DB_TYP || '').trim().toLowerCase();
+    if (t === 'sqlite' || t === 'mysql' || t === 'mssql') return t;
+    if (t === 'mariadb') return 'mysql';
+    if (!t && (env.DB_PASSWORD || env.DB_CONNECTION_STRING)) return env.DB_CONNECTION_STRING ? 'mssql' : 'mysql';
+    return 'sqlite';
+}
+const DB_TYP = urciTypDatabaze(ENV);
+const DB_SOUBOR = (ENV.DB_SOUBOR || '').trim()
+    ? path.resolve(path.dirname(ENV_PATH), ENV.DB_SOUBOR.trim())
+    : path.join(path.dirname(ENV_PATH), 'guestbook.db');
+let vestavena = null;
+let rozsireneSchema = DB_TYP === 'sqlite';
 const MSSQL_TABULKY = {
     navstevnici: ENV.DB_TABULKA_NAVSTEVNICI || 'TabEnNavstevnici',
     dochazka: ENV.DB_TABULKA_DOCHAZKA || 'TabEnDochazka',
@@ -132,6 +144,13 @@ if (DB_TYP === 'mssql') {
     mssqlLib = require('mssql');
     pool = {
         end() { const p = mssqlPool; mssqlPool = null; return p ? p.close() : Promise.resolve(); },
+        getConnection() { return Promise.reject(new Error('Přímý pool je dostupný jen pro MariaDB/MySQL.')); }
+    };
+} else if (DB_TYP === 'sqlite') {
+    const { VestavenaDatabaze } = require('./db/sqlite');
+    vestavena = new VestavenaDatabaze(DB_SOUBOR);
+    pool = {
+        end() { vestavena.zavri(); return Promise.resolve(); },
         getConnection() { return Promise.reject(new Error('Přímý pool je dostupný jen pro MariaDB/MySQL.')); }
     };
 } else {
@@ -187,6 +206,7 @@ function mssqlVstup(req2, params) {
 }
 
 async function dbQuery(sql, params = []) {
+    if (DB_TYP === 'sqlite') return vestavena.dotaz(sql, params);
     if (DB_TYP !== 'mssql') {
         const conn = await pool.getConnection();
         try { const [rows] = await conn.execute(sql, params); return rows; }
@@ -217,6 +237,7 @@ WHERE c.TABLE_NAME = @p0
 ORDER BY c.ORDINAL_POSITION`;
 
 async function dbQueryId(sql, params = []) {
+    if (DB_TYP === 'sqlite') return vestavena.dotazId(sql, params);
     if (DB_TYP !== 'mssql') {
         const conn = await pool.getConnection();
         try { const [rows] = await conn.query(sql, params); return rows; }
@@ -252,6 +273,33 @@ async function dbQueryId(sql, params = []) {
     mssqlVstup(req2, hodnoty);
     const v = await req2.query(s);
     return v.recordset || { affectedRows: (v.rowsAffected || [])[0] || 0 };
+}
+
+let databazePripravena = false;
+let pripravaDatabaze = null;
+function pripravDatabazi() {
+    if (databazePripravena) return Promise.resolve();
+    if (!pripravaDatabaze) {
+        pripravaDatabaze = (async () => {
+            if (DB_TYP === 'sqlite') {
+                vestavena.otevri();
+                const i = vestavena.informace();
+                console.log('vestavena databaze pripravena: ' + i.soubor + ' (schema v' + i.verze + ')');
+                rozsireneSchema = true;
+            } else {
+                await dbQuery('SELECT 1');
+                console.log('databaze pripojena (' + (DB_TYP === 'mssql' ? 'Microsoft SQL Server' : 'MySQL/MariaDB') + ')');
+                if (DB_TYP === 'mysql') {
+                    const { migrujMysql, maRozsireneSchema } = require('./db/mysql');
+                    await migrujMysql(dbQuery);
+                    rozsireneSchema = await maRozsireneSchema(dbQuery);
+                    if (!rozsireneSchema) console.warn('databaze nema sloupce pro hostitele (chybi opravneni ALTER?) – hostitele a ucel navstevy jsou vypnute');
+                }
+            }
+            databazePripravena = true;
+        })().finally(() => { pripravaDatabaze = null; });
+    }
+    return pripravaDatabaze;
 }
 
 const rateLimitMap = new Map();
@@ -465,10 +513,71 @@ app.post('/api/smaz-osobu', rateLimit(20), async (req, res) => {
 
         await dbQuery('DELETE FROM dochazka WHERE navstevnik_id = ?', [id]);
         await dbQuery('DELETE FROM navstevnici WHERE id = ?', [id]);
+        const souboru = gdpr.smazSouboryOsoby(CONFIG.SIGNATURES_DIR, id);
 
-        console.log(`Osoba smazána: #${id} ${navst[0].jmeno} (včetně docházky)`);
-        res.json({ success: true });
+        console.log(`osoba #${id} smazana vcetne dochazky a ${souboru} souboru podpisu`);
+        res.json({ success: true, souboru });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+const hostiteleModul = require('./hostitele');
+const gdpr = require('./gdpr');
+
+function hostiteleZapnuti() { return DB_TYP !== 'mssql' && rozsireneSchema; }
+function duvodVypnutiHostitelu() {
+    if (DB_TYP === 'mssql') return 'Hostitelé nejsou u připojení na Microsoft SQL Server k dispozici – schéma této databáze se nemění.';
+    if (!databazePripravena) return 'Databáze zatím není dostupná.';
+    return 'Databáze nemá potřebné sloupce pro hostitele. Uživatel databáze potřebuje oprávnění CREATE a ALTER.';
+}
+function rezimKiosku(klic) {
+    const v = String(ENV[klic] || '').trim().toLowerCase();
+    return hostiteleModul.REZIMY.includes(v) ? v : 'vypnuto';
+}
+function nazevFirmy() {
+    try {
+        const t = JSON.parse(fs.readFileSync(path.join(path.dirname(ENV_PATH), 'theme.json'), 'utf-8'));
+        return typeof t.companyName === 'string' && t.companyName.trim() ? t.companyName.trim().slice(0, 120) : '';
+    } catch (e) { return ''; }
+}
+function nastaveniKiosku() {
+    const zap = hostiteleZapnuti();
+    return {
+        hostitel: zap ? rezimKiosku('KIOSEK_HOSTITEL') : 'vypnuto',
+        ucel: zap ? rezimKiosku('KIOSEK_UCEL') : 'vypnuto',
+        stitek: ENV.KIOSEK_STITEK === '1',
+        gdprText: gdpr.textSouhlasu(ENV_PATH, ENV, nazevFirmy()),
+        uchovavatDni: gdpr.uchovavatDni(ENV)
+    };
+}
+function vstupHostitele(b) {
+    const id = Number(b && b.hostitelId);
+    return Number.isInteger(id) && id > 0 && id < 2147483647 ? id : null;
+}
+function vstupUcelu(b) {
+    if (!b || b.ucel === undefined || b.ucel === null) return null;
+    const u = String(b.ucel).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    return u || null;
+}
+const cekajiciNavstevy = new Map();
+function zapamatujNavstevu(navstevnikId, hostitelId, ucel) {
+    const ted = Date.now();
+    for (const [k, v] of cekajiciNavstevy) if (ted - v.cas > 2 * 3600 * 1000) cekajiciNavstevy.delete(k);
+    if (cekajiciNavstevy.size > 5000) cekajiciNavstevy.clear();
+    if (hostitelId || ucel) cekajiciNavstevy.set(Number(navstevnikId), { hostitelId, ucel, cas: ted });
+}
+async function platnyHostitel(id) {
+    if (!id || !hostiteleZapnuti()) return null;
+    try { const h = await hostiteleModul.najdiHostitele(dbQuery, id); return h && h.aktivni ? h : null; }
+    catch (e) { return null; }
+}
+const emaily = require('./email/sprava').vytvor({
+    ENV, ENV_PATH, dbQuery, sqlHostitel, hostiteleZapnuti, mistniCasText, casNaText, gdpr, nazevFirmy
+});
+const poPrichoduNavstevnika = info => emaily.poPrichodu(info);
+
+hostiteleModul.zaregistruj(app, {
+    dbQuery, jeAdmin, rateLimit, express, ENV, casNaText, rezimKiosku, nastaveniKiosku,
+    zapnuto: hostiteleZapnuti, duvodVypnuti: duvodVypnutiHostitelu
 });
 
 app.post('/api/uloz-navstevnika', rateLimit(CONFIG.RATE_LIMIT_MAX_STRICT), async (req, res) => {
@@ -509,6 +618,7 @@ app.post('/api/uloz-navstevnika', rateLimit(CONFIG.RATE_LIMIT_MAX_STRICT), async
             }
         }
 
+        zapamatujNavstevu(result.insertId, vstupHostitele(req.body), vstupUcelu(req.body));
         res.json({ success: true, id: result.insertId, fssUlozen: !!fss });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
 });
@@ -520,13 +630,21 @@ app.post('/api/zaznamenej-prichod', rateLimit(CONFIG.RATE_LIMIT_MAX_STRICT), asy
         if (!navstevnikId || isNaN(Number(navstevnikId))) return res.status(400).json({ error: 'Neplatné ID návštěvníka.' });
         if (!podpisVstup || !podpisVstup.startsWith('data:image/')) return res.status(400).json({ error: 'Chybí podpis.' });
 
-        const navst = await dbQuery('SELECT id FROM navstevnici WHERE id = ?', [Number(navstevnikId)]);
+        const navst = await dbQuery('SELECT id, jmeno, email, telefon, spolecnost FROM navstevnici WHERE id = ?', [Number(navstevnikId)]);
         if (!navst.length) return res.status(404).json({ error: 'Návštěvník nenalezen.' });
 
-        const ins = await dbQuery(
-            "INSERT INTO dochazka (navstevnik_id, stav, cas_prichodu, podpis_vstup_base64) VALUES (?, 'Uvnitr', COALESCE(?, NOW()), ?)",
-            [Number(navstevnikId), platnyCas(req.body.cas), podpisVstup]
-        );
+        const cekajici = cekajiciNavstevy.get(Number(navstevnikId));
+        cekajiciNavstevy.delete(Number(navstevnikId));
+        const hostitel = await platnyHostitel(vstupHostitele(req.body) || (cekajici && cekajici.hostitelId));
+        const ucel = hostiteleZapnuti() ? (vstupUcelu(req.body) || (cekajici && cekajici.ucel) || null) : null;
+        const cas = platnyCas(req.body.cas);
+        const ins = hostiteleZapnuti()
+            ? await dbQuery(
+                "INSERT INTO dochazka (navstevnik_id, stav, cas_prichodu, podpis_vstup_base64, hostitel_id, ucel) VALUES (?, 'Uvnitr', COALESCE(?, NOW()), ?, ?, ?)",
+                [Number(navstevnikId), cas, podpisVstup, hostitel ? hostitel.id : null, ucel])
+            : await dbQuery(
+                "INSERT INTO dochazka (navstevnik_id, stav, cas_prichodu, podpis_vstup_base64) VALUES (?, 'Uvnitr', COALESCE(?, NOW()), ?)",
+                [Number(navstevnikId), cas, podpisVstup]);
 
         await ulozWacomSouborNaDisk(podpisVstup, navstevnikId, 'vstup');
 
@@ -538,6 +656,8 @@ app.post('/api/zaznamenej-prichod', rateLimit(CONFIG.RATE_LIMIT_MAX_STRICT), asy
         }
 
         res.json({ success: true, dochazkaId: ins.insertId, fssUlozen: !!fss });
+        Promise.resolve(poPrichoduNavstevnika({ navstevnik: navst[0], hostitel, ucel, cas: cas || mistniCasText(new Date()), dochazkaId: ins.insertId, zpetne: !!cas }))
+            .catch(e => console.warn('oznameni o prichodu selhalo: ' + e.message));
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
 });
 
@@ -685,11 +805,7 @@ app.post('/api/stav-kiosku', rateLimit(30), (req, res) => {
     if (req.body && req.body.vypnuto) {
         if (stavKiosku.cas) {
             console.log('kiosek ohlasil radne vypnuti');
-<<<<<<< HEAD
-            posliOznameni('GuestBook: kiosek byl vypnut (radne ukonceni aplikace).');
-=======
             posliOznameni('GuestBook: kiosek byl vypnut (řádné ukončení aplikace).');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         }
         stavKiosku = { cas: 0, tablet: null, vypnuto: Date.now() };
         stavHlidace.kiosek = true;
@@ -842,11 +958,7 @@ async function posliTeams(text) {
     });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-<<<<<<< HEAD
-    await fetch(CONFIG.OZNAMENI.teamsUrl, {
-=======
     return await fetch(CONFIG.OZNAMENI.teamsUrl, {
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: telo,
@@ -866,72 +978,45 @@ async function posliPodepsanyWebhook(text) {
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-<<<<<<< HEAD
-    await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
-=======
     return await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         .finally(() => clearTimeout(t));
 }
 
-async function posliOznameni(text) {
+async function posliOznameni(text, druh = 'system') {
     console.log('[hlaseni] ' + String(text).split('\n').join('\n[hlaseni] '));
     const kanal = CONFIG.OZNAMENI.kanal;
     try {
         if (kanal === 'teams' && CONFIG.OZNAMENI.teamsUrl) await posliTeams(text);
         else if (kanal === 'webhook' && CONFIG.OZNAMENI.webhookUrl) await posliPodepsanyWebhook(text);
+        else if (kanal === 'email' && druh === 'system') emaily.hlaseni(text);
     } catch (e) { console.warn('oznameni (' + kanal + ') selhalo:', e.message); }
 }
 const stavHlidace = { db: true, kiosek: true, tablet: true };
 async function hlidac() {
     let dbOk = true;
-    try { await dbQuery('SELECT 1'); } catch (e) { dbOk = false; }
+    try { await dbQuery('SELECT 1'); if (!databazePripravena) await pripravDatabazi(); } catch (e) { dbOk = false; }
     if (dbOk !== stavHlidace.db) {
         stavHlidace.db = dbOk;
-<<<<<<< HEAD
-        posliOznameni(dbOk ? 'LINTECH kiosek: databaze zase bezi.' : 'LINTECH kiosek: vypadla databaze, podpisy se neukladaji!');
-=======
         posliOznameni(dbOk ? 'GuestBook: databáze je opět dostupná.' : 'GuestBook: databáze je nedostupná – nové registrace a podpisy se neukládají.');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     const kiosekOk = stavKiosku.cas === 0 || (Date.now() - stavKiosku.cas) < 90 * 1000;
     if (kiosekOk !== stavHlidace.kiosek) {
         stavHlidace.kiosek = kiosekOk;
-<<<<<<< HEAD
-        posliOznameni(kiosekOk ? 'LINTECH kiosek: aplikace se zase hlasi.' : 'LINTECH kiosek: aplikace se prestala hlasit (mozna spadla nebo je bez site).');
-=======
         posliOznameni(kiosekOk ? 'GuestBook: kiosek se opět hlásí.' : 'GuestBook: kiosek se přestal hlásit (aplikace neběží nebo je bez připojení k síti).');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     if (stavKiosku.cas > 0 && stavKiosku.tablet !== null) {
         const tabletOk = stavKiosku.tablet;
         if (tabletOk !== stavHlidace.tablet) {
             stavHlidace.tablet = tabletOk;
-<<<<<<< HEAD
-            posliOznameni(tabletOk ? 'LINTECH kiosek: podpisovy tablet pripojen.' : 'LINTECH kiosek: podpisovy tablet je ODPOJENY.');
-=======
             posliOznameni(tabletOk ? 'GuestBook: podpisový tablet je připojen.' : 'GuestBook: podpisový tablet je odpojený.');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         }
     }
 }
 setInterval(hlidac, 30000);
+setInterval(() => { emaily.kontrolaPrehledu().catch(() => {}); }, 30000);
 
 const ADMIN_SRC = path.join(__dirname, 'admin_panel.html');
 
-<<<<<<< HEAD
-function vlozBrandingDoPanelu(html) {
-    try {
-        const themePath = path.join(path.dirname(ENV_PATH), 'theme.json');
-        if (!fs.existsSync(themePath)) return html;
-        const t = JSON.parse(fs.readFileSync(themePath, 'utf-8'));
-        let vlozka = '';
-        const css = [];
-        if (/^#[0-9a-f]{6}$/i.test(t.primarni || '')) css.push('--blue:' + t.primarni);
-        if (/^#[0-9a-f]{6}$/i.test(t.akcent || '')) css.push('--red:' + t.akcent);
-        if (/^#[0-9a-f]{6}$/i.test(t.pozadi || '')) css.push('--paper:' + t.pozadi);
-        if (css.length) vlozka += '<style>:root{' + css.join(';') + '}</style>';
-=======
 function nactiBranding() {
     const out = { company: null, logo: null, primarni: null, akcent: null, pozadi: null };
     try {
@@ -943,18 +1028,12 @@ function nactiBranding() {
         out.akcent = hex(t.akcent);
         out.pozadi = hex(t.pozadi);
         out.company = (typeof t.companyName === 'string' && t.companyName.trim()) ? t.companyName.trim().slice(0, 120) : null;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         let logoData = (typeof t.logoData === 'string' && t.logoData.startsWith('data:image/') && t.logoData.length < 4 * 1024 * 1024) ? t.logoData : null;
         if (!logoData && t.logo && fs.existsSync(t.logo) && fs.statSync(t.logo).size < 3 * 1024 * 1024) {
             const pripona = path.extname(t.logo).toLowerCase();
             const mime = pripona === '.svg' ? 'image/svg+xml' : (pripona === '.jpg' || pripona === '.jpeg') ? 'image/jpeg' : pripona === '.webp' ? 'image/webp' : pripona === '.ico' ? 'image/x-icon' : 'image/png';
             logoData = 'data:' + mime + ';base64,' + fs.readFileSync(t.logo).toString('base64');
         }
-<<<<<<< HEAD
-        vlozka += '<script>window.GB_BRAND=' + JSON.stringify({ company: t.companyName || null, logo: logoData }) + '</script>';
-        return html.replace('</head>', vlozka + '</head>');
-    } catch (e) { return html; }
-=======
         out.logo = logoData;
     } catch (e) {}
     return out;
@@ -973,7 +1052,6 @@ function brandingVlozka(b) {
 function vlozBrandingDoPanelu(html) {
     try { return html.replace('</head>', brandingVlozka(nactiBranding()) + '</head>'); }
     catch (e) { return html; }
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 let adminHtml = null;
 
@@ -1023,19 +1101,15 @@ function oznamAdminCestu(duvod) {
     console.log(`sprava (${duvod}): ${url}`);
     if (hesloPraveVygenerovano) {
         console.log('heslo do spravy: ' + CONFIG.ADMIN_HESLO + ' (najdete ho i v Nastaveni -> Sprava a pristup)');
-        posliOznameni(`GuestBook – přístup do správy\nAdresa: ${url}\nHeslo: ${CONFIG.ADMIN_HESLO}\n\nAdresa se čas od času mění – aktuální vždy najdete tady.`);
+        posliOznameni(`GuestBook – přístup do správy\nAdresa: ${url}\nHeslo: ${CONFIG.ADMIN_HESLO}\n\nAdresa se čas od času mění – aktuální vždy najdete tady.`, 'sprava');
         hesloPraveVygenerovano = false;
     } else {
-        posliOznameni(`GuestBook – nová adresa správy: ${url}\n(Heslo zůstává stejné jako dřív.)`);
+        posliOznameni(`GuestBook – nová adresa správy: ${url}\n(Heslo zůstává stejné jako dřív.)`, 'sprava');
     }
 }
-<<<<<<< HEAD
-function rotujAdminCestu() {
-=======
 let predchoziAdminPath = null;
 function rotujAdminCestu() {
     predchoziAdminPath = { cesta: aktualniAdminPath, platiDo: Date.now() + 2 * 60 * 1000 };
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     aktualniAdminPath = novaAdminCesta();
     oznamAdminCestu('nova adresa');
 }
@@ -1069,8 +1143,6 @@ function jePod(req, suffix) {
     return req.path === aktualniAdminPath + suffix;
 }
 
-<<<<<<< HEAD
-=======
 const FONTY_DIR = path.join(__dirname, 'fonts');
 const FONTY_SOUBORY = new Set(['fonts.css', 'FunnelDisplay-latin.woff2', 'FunnelDisplay-latin-ext.woff2', 'FunnelSans-latin.woff2', 'FunnelSans-latin-ext.woff2']);
 app.get(/^\/sprava\/fonts\/([A-Za-z0-9.-]+)$/, (req, res) => {
@@ -1242,44 +1314,17 @@ document.getElementById('formular').addEventListener('submit', async e => {
 </script></body></html>`;
 }
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)$/i, (req, res, next) => {
     if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
     if (req.path !== aktualniAdminPath) {
         const ip = String(req.ip || '');
         if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') {
-<<<<<<< HEAD
-            return res.redirect(aktualniAdminPath);
-        }
-        return res.status(404).send('Nenalezeno.');
-    }
-    res.type('html').send(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LINTECH sprava</title><style>
-body{font-family:'Segoe UI',sans-serif;background:#F4F6F9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
-.box{background:#fff;border:1px solid #E3E8EF;border-top:4px solid #EE2737;border-radius:14px;padding:34px;width:min(92vw,380px);box-shadow:0 18px 50px rgba(0,32,91,.10)}
-h1{color:#00205B;font-size:22px;margin:0 0 6px}p{color:#6b7482;font-size:14px;margin:0 0 18px}
-input{width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #E3E8EF;border-radius:10px;font-size:16px}
-button{width:100%;margin-top:12px;padding:14px;background:#00205B;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
-.err{color:#a11624;font-size:13.5px;margin-top:10px;display:none}
-</style></head><body><div class="box"><h1>Správa systému</h1><p>Zadejte přístupové heslo.</p>
-<input type="password" id="h" placeholder="Heslo" autofocus>
-<button onclick="prihlasit()">Přihlásit</button><div class="err" id="e">Nesprávné heslo.</div>
-<script>
-async function prihlasit(){
-  const r = await fetch(location.pathname + '/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({heslo: document.getElementById('h').value})});
-  if(r.ok){ const d = await r.json(); location.href = location.pathname + '/panel?t=' + d.token; }
-  else document.getElementById('e').style.display='block';
-}
-document.getElementById('h').addEventListener('keydown', e => { if(e.key==='Enter') prihlasit(); });
-</script></div></body></html>`);
-=======
             const dotaz = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
             return res.redirect(aktualniAdminPath + dotaz);
         }
         return res.status(404).send('Nenalezeno.');
     }
     res.type('html').send(stranaPrihlaseni());
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 });
 
 const PRIJIMANA_HESLA = [];
@@ -1312,17 +1357,6 @@ function overAdminHeslo(poslane) {
 const adminLoginPokusy = new Map();
 app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
     if (!jeSpravaPovolena(req)) return res.status(404).json({ error: 'Nenalezeno.' });
-<<<<<<< HEAD
-    if (req.path !== aktualniAdminPath + '/login') return res.status(404).json({ error: 'Nenalezeno.' });
-    const ip = req.ip;
-    const pokusy = adminLoginPokusy.get(ip) || [];
-    const aktualni = pokusy.filter(t => Date.now() - t < 10 * 60 * 1000);
-    if (aktualni.length >= 8) return res.status(429).json({ error: 'Moc pokusů, zkuste to za chvíli.' });
-    if (overAdminHeslo(req.body.heslo)) {
-        const token = crypto.randomBytes(24).toString('hex');
-        adminTokeny.set(token, Date.now());
-        return res.json({ token });
-=======
     const predchoziPlati = predchoziAdminPath && Date.now() < predchoziAdminPath.platiDo && req.path === predchoziAdminPath.cesta + '/login';
     if (req.path !== aktualniAdminPath + '/login' && !predchoziPlati) return res.status(404).json({ error: 'Nenalezeno.' });
     const ip = req.ip;
@@ -1333,7 +1367,6 @@ app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
         const token = crypto.randomBytes(24).toString('hex');
         adminTokeny.set(token, Date.now());
         return res.json({ token, cesta: aktualniAdminPath });
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     aktualni.push(Date.now());
     adminLoginPokusy.set(ip, aktualni);
@@ -1341,11 +1374,6 @@ app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
 });
 
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)\/panel$/i, (req, res) => {
-<<<<<<< HEAD
-    if (req.path !== aktualniAdminPath + '/panel') return res.status(404).send('Nenalezeno.');
-    if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath);
-    if (!adminHtml) return res.status(503).send('Správa není k dispozici (chybí admin.enc).');
-=======
     if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
     if (req.path !== aktualniAdminPath + '/panel') {
         const ip = String(req.ip || '');
@@ -1354,7 +1382,6 @@ app.get(/^\/sprava(?:_[a-z0-9]+|\d*)\/panel$/i, (req, res) => {
     }
     if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath + (req.query.t ? '?vyprselo=1' : ''));
     if (!adminHtml) return res.status(503).type('text').send('Webová správa momentálně není k dispozici.');
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     res.type('html').send(adminHtml);
 });
 
@@ -1413,11 +1440,18 @@ app.get('/api/admin/fss-soubor/:typ/:id', async (req, res) => {
 const DLOUHE_SLOUPCE = /text|blob|json|\(max\)|image|xml/i;
 
 function seznamPovolenychTabulek() {
-    return [
+    const t = [
         { nazev: DB_TYP === 'mssql' ? MSSQL_TABULKY.navstevnici : 'navstevnici', popisek: 'Návštěvníci' },
         { nazev: DB_TYP === 'mssql' ? MSSQL_TABULKY.dochazka : 'dochazka', popisek: 'Docházka' },
         { nazev: DB_TYP === 'mssql' ? MSSQL_TABULKY.pravidla : 'pravidla', popisek: 'Pravidla' }
     ];
+    if (hostiteleZapnuti()) t.push({ nazev: 'hostitele', popisek: 'Hostitelé' });
+    return t;
+}
+function sqlHostitel() {
+    return hostiteleZapnuti()
+        ? { sloupce: ', d.hostitel_id, d.ucel, h.jmeno AS hostitel_jmeno', join: ' LEFT JOIN hostitele h ON h.id = d.hostitel_id' }
+        : { sloupce: '', join: '' };
 }
 function jePovolenaTabulka(tabulka) {
     return seznamPovolenychTabulek().some(t => t.nazev.toLowerCase() === String(tabulka || '').toLowerCase());
@@ -1542,8 +1576,6 @@ app.post('/api/admin/rotace-prepni', express.json(), (req, res) => {
     });
 });
 
-<<<<<<< HEAD
-=======
 const SERVER_START = Date.now();
 
 function jeAdmin(req, res) {
@@ -1653,17 +1685,20 @@ app.get('/api/admin/prehled', async (req, res) => {
 app.get('/api/admin/v-budove', async (req, res) => {
     if (!jeAdmin(req, res)) return;
     try {
+        const hs = sqlHostitel();
         const rows = await dbQuery(
-            `SELECT d.id AS dochazka_id, n.id AS navstevnik_id, n.jmeno, n.email, n.spolecnost, n.telefon, d.cas_prichodu
-             FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id
+            `SELECT d.id AS dochazka_id, n.id AS navstevnik_id, n.jmeno, n.email, n.spolecnost, n.telefon, d.cas_prichodu${hs.sloupce}
+             FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id${hs.join}
              WHERE d.stav = 'Uvnitr'
              ORDER BY d.cas_prichodu DESC`
         );
         res.json({
             serverCas: mistniCasText(new Date()),
+            hostitele: hostiteleZapnuti(),
             osoby: rows.map(r => ({
                 dochazkaId: r.dochazka_id, navstevnikId: r.navstevnik_id, jmeno: r.jmeno, email: r.email,
-                spolecnost: r.spolecnost, telefon: r.telefon, prichod: casNaText(r.cas_prichodu)
+                spolecnost: r.spolecnost, telefon: r.telefon, prichod: casNaText(r.cas_prichodu),
+                hostitel: r.hostitel_jmeno || null, ucel: r.ucel || null
             }))
         });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
@@ -1721,17 +1756,18 @@ app.get('/api/admin/osoba/:id', async (req, res) => {
                     CASE WHEN fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
              FROM navstevnici WHERE id = ?`, [id]);
         if (!o) return res.status(404).json({ error: 'Osoba nebyla nalezena. Mohla být mezitím smazána.' });
+        const hs = sqlHostitel();
         const historie = await dbQuery(
-            `SELECT id, stav, cas_prichodu, cas_odchodu,
-                    CASE WHEN podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
-                    CASE WHEN fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
-             FROM dochazka WHERE navstevnik_id = ? ORDER BY cas_prichodu DESC LIMIT 300`, [id]);
+            `SELECT d.id, d.stav, d.cas_prichodu, d.cas_odchodu,
+                    CASE WHEN d.podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
+                    CASE WHEN d.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss${hs.sloupce}
+             FROM dochazka d${hs.join} WHERE d.navstevnik_id = ? ORDER BY d.cas_prichodu DESC LIMIT 300`, [id]);
         res.json({
             id: o.id, jmeno: o.jmeno, email: o.email, telefon: o.telefon, spolecnost: o.spolecnost,
             vytvoreno: casNaText(o.vytvoreno), podpis: o.podpis_base64 || null, maFss: !!Number(o.ma_fss),
             historie: historie.map(h => ({
                 id: h.id, stav: h.stav, prichod: casNaText(h.cas_prichodu), odchod: casNaText(h.cas_odchodu),
-                maPodpis: !!Number(h.ma_podpis), maFss: !!Number(h.ma_fss)
+                maPodpis: !!Number(h.ma_podpis), maFss: !!Number(h.ma_fss), hostitel: h.hostitel_jmeno || null, ucel: h.ucel || null
             }))
         });
     } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
@@ -1749,26 +1785,35 @@ async function nactiDochazkuSFiltrem(q) {
     const osoba = Number(q.osoba);
     if (Number.isInteger(osoba) && osoba > 0) { podminky.push('d.navstevnik_id = ?'); params.push(osoba); }
     if (q.stav === 'Uvnitr' || q.stav === 'Odesel') { podminky.push('d.stav = ?'); params.push(q.stav); }
+    const hs = sqlHostitel();
+    const hostitelId = Number(q.hostitel);
+    if (hs.join && Number.isInteger(hostitelId) && hostitelId > 0) { podminky.push('d.hostitel_id = ?'); params.push(hostitelId); }
     const hledat = sanitizeString(q.hledat, 100);
     if (hledat) {
-        podminky.push('(n.jmeno LIKE ? OR n.spolecnost LIKE ? OR n.email LIKE ?)');
-        params.push('%' + hledat + '%', '%' + hledat + '%', '%' + hledat + '%');
+        if (hs.join) {
+            podminky.push('(n.jmeno LIKE ? OR n.spolecnost LIKE ? OR n.email LIKE ? OR h.jmeno LIKE ? OR d.ucel LIKE ?)');
+            for (let i = 0; i < 5; i++) params.push('%' + hledat + '%');
+        } else {
+            podminky.push('(n.jmeno LIKE ? OR n.spolecnost LIKE ? OR n.email LIKE ?)');
+            params.push('%' + hledat + '%', '%' + hledat + '%', '%' + hledat + '%');
+        }
     }
     const rows = await dbQuery(
         `SELECT d.id, d.navstevnik_id, n.jmeno, n.email, n.telefon, n.spolecnost, d.stav, d.cas_prichodu, d.cas_odchodu,
                 CASE WHEN d.podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
-                CASE WHEN d.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss
-         FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id
+                CASE WHEN d.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss${hs.sloupce}
+         FROM dochazka d JOIN navstevnici n ON d.navstevnik_id = n.id${hs.join}
          WHERE ${podminky.join(' AND ')}
          ORDER BY d.cas_prichodu DESC LIMIT ${DOCHAZKA_LIMIT}`,
         params
     );
     return {
-        od, do: doDatum,
+        od, do: doDatum, hostitele: !!hs.join,
         radky: rows.map(r => ({
             id: r.id, navstevnikId: r.navstevnik_id, jmeno: r.jmeno, email: r.email, telefon: r.telefon,
             spolecnost: r.spolecnost, stav: r.stav, prichod: casNaText(r.cas_prichodu), odchod: casNaText(r.cas_odchodu),
-            maPodpis: !!Number(r.ma_podpis), maFss: !!Number(r.ma_fss)
+            maPodpis: !!Number(r.ma_podpis), maFss: !!Number(r.ma_fss),
+            hostitel: r.hostitel_jmeno || null, ucel: r.ucel || null
         }))
     };
 }
@@ -1796,7 +1841,7 @@ app.get('/api/admin/dochazka-csv', async (req, res) => {
     if (!jeAdmin(req, res)) return;
     try {
         const v = await nactiDochazkuSFiltrem(req.query || {});
-        const hlavicka = ['ID', 'Jméno', 'Společnost', 'E-mail', 'Telefon', 'Příchod', 'Odchod', 'Doba pobytu (h:mm)', 'Stav', 'Podpis', 'FSS'];
+        const hlavicka = ['ID', 'Jméno', 'Společnost', 'E-mail', 'Telefon', 'Příchod', 'Odchod', 'Doba pobytu (h:mm)', 'Stav', 'Podpis', 'FSS'].concat(v.hostitele ? ['Hostitel', 'Účel návštěvy'] : []);
         const radky = [hlavicka.map(csvPole).join(';')];
         for (const r of v.radky) {
             const a = textNaCas(r.prichod), b = textNaCas(r.odchod);
@@ -1805,7 +1850,7 @@ app.get('/api/admin/dochazka-csv', async (req, res) => {
             radky.push([
                 r.id, r.jmeno, r.spolecnost, r.email, r.telefon, csvCas(r.prichod), csvCas(r.odchod), doba,
                 r.stav === 'Uvnitr' ? 'V budově' : 'Odešel/a', r.maPodpis ? 'ano' : 'ne', r.maFss ? 'ano' : 'ne'
-            ].map(csvPole).join(';'));
+            ].concat(v.hostitele ? [r.hostitel, r.ucel] : []).map(csvPole).join(';'));
         }
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="dochazka_${v.od}_${v.do}.csv"`);
@@ -1828,20 +1873,54 @@ function zapisDoKonfigurace(hodnoty) {
     radky = radky.map(r => {
         const m = r.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/);
         if (m && Object.prototype.hasOwnProperty.call(zbyva, m[1])) {
-            const v = zbyva[m[1]];
+            const v = String(zbyva[m[1]] == null ? '' : zbyva[m[1]]).replace(/[\r\n\u0000]/g, '');
             delete zbyva[m[1]];
             return m[1] + '=' + v;
         }
         return r;
     });
     while (radky.length && radky[radky.length - 1].trim() === '') radky.pop();
-    for (const [k, v] of Object.entries(zbyva)) radky.push(k + '=' + v);
+    for (const [k, v] of Object.entries(zbyva)) radky.push(k + '=' + String(v == null ? '' : v).replace(/[\r\n\u0000]/g, ''));
     fs.writeFileSync(ENV_PATH, radky.join('\n') + '\n', 'utf-8');
     Object.assign(ENV, hodnoty);
 }
 function povoleneIpSeznam() {
     return String(ENV.ADMIN_POVOLENE_IP || '').split(',').map(s => s.trim()).filter(Boolean);
 }
+
+function popisDatabaze() {
+    if (DB_TYP === 'sqlite') {
+        const i = vestavena.informace();
+        return {
+            druh: 'sqlite', typ: 'Vestavěná databáze (SQLite)', mssql: false, sqlite: true,
+            nazev: path.basename(i.soubor), server: 'tento počítač', soubor: i.soubor,
+            velikost: i.velikost, verzeSchematu: i.verze, hostitele: rozsireneSchema
+        };
+    }
+    return {
+        druh: DB_TYP, typ: DB_TYP === 'mssql' ? 'Microsoft SQL Server' : 'MySQL / MariaDB',
+        mssql: DB_TYP === 'mssql', sqlite: false,
+        nazev: DB_TYP === 'mssql' && ENV.DB_CONNECTION_STRING ? (String(ENV.DB_CONNECTION_STRING).match(/(?:Initial Catalog|Database)\s*=\s*([^;]+)/i) || [])[1] || CONFIG.DB.database : CONFIG.DB.database,
+        server: DB_TYP === 'mssql' && ENV.DB_CONNECTION_STRING ? 'připojovací řetězec' : CONFIG.DB.host + ':' + CONFIG.DB.port,
+        hostitele: rozsireneSchema
+    };
+}
+
+app.get('/api/admin/zaloha-souboru', rateLimit(5), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    if (DB_TYP !== 'sqlite') return res.status(400).json({ error: 'Kopie databázového souboru je k dispozici jen u vestavěné databáze.' });
+    const cil = path.join(require('os').tmpdir(), 'guestbook-zaloha-' + process.pid + '-' + crypto.randomBytes(6).toString('hex') + '.db');
+    try {
+        vestavena.zalohujDoSouboru(cil);
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        res.download(cil, 'guestbook_' + timestamp + '.db', () => { fs.unlink(cil, () => {}); });
+        console.log('sprava: stazena kopie vestavene databaze');
+    } catch (e) {
+        fs.unlink(cil, () => {});
+        console.error('kopie databaze selhala:', e.message);
+        res.status(500).json({ error: 'Kopii databáze se nepodařilo vytvořit.' });
+    }
+});
 
 app.get('/api/admin/nastaveni', (req, res) => {
     if (!jeAdmin(req, res)) return;
@@ -1855,12 +1934,7 @@ app.get('/api/admin/nastaveni', (req, res) => {
         povoleneIp: povoleneIpSeznam(),
         vaseIp: String(req.ip || '').replace(/^::ffff:/, ''),
         sit: { host: CONFIG.HOST, lanOnly: LAN_ONLY, apiPort: CONFIG.PORT, adminPort: CONFIG.ADMIN_PORT, ip: serverIP() },
-        databaze: {
-            typ: DB_TYP === 'mssql' ? 'Microsoft SQL Server' : 'MySQL / MariaDB',
-            mssql: DB_TYP === 'mssql',
-            nazev: CONFIG.DB.database,
-            server: DB_TYP === 'mssql' && ENV.DB_CONNECTION_STRING ? 'připojovací řetězec' : CONFIG.DB.host + ':' + CONFIG.DB.port
-        },
+        databaze: popisDatabaze(),
         fss: /^[0-9a-fA-F]{64}$/.test(CONFIG.FSS_KEY),
         lzeUpravit: lzeZapsatKonfiguraci(),
         behMs: Date.now() - SERVER_START
@@ -1871,7 +1945,8 @@ app.post('/api/admin/nastaveni-oznameni', express.json(), (req, res) => {
     if (!jeAdmin(req, res)) return;
     const b = req.body || {};
     const kanal = String(b.kanal || 'none');
-    if (!['none', 'teams', 'webhook'].includes(kanal)) return res.status(400).json({ error: 'Neznámý kanál oznámení.' });
+    if (!['none', 'teams', 'webhook', 'email'].includes(kanal)) return res.status(400).json({ error: 'Neznámý kanál oznámení.' });
+    if (kanal === 'email' && (!emaily.nastaveno() || !emaily.recepce().length)) return res.status(400).json({ error: 'Pro oznámení e-mailem nejdřív nastavte odesílání e-mailů a adresy recepce v části E-maily.' });
     const jednoRadkove = v => typeof v === 'string' && !/[\r\n]/.test(v);
     const zmeny = { OZNAMENI_KANAL: kanal };
     const teamsUrl = jednoRadkove(b.teamsUrl) ? b.teamsUrl.trim() : '';
@@ -1906,6 +1981,12 @@ app.post('/api/admin/oznameni-test', express.json(), async (req, res) => {
         let odpoved;
         if (kanal === 'teams' && CONFIG.OZNAMENI.teamsUrl) odpoved = await posliTeams(text);
         else if (kanal === 'webhook' && CONFIG.OZNAMENI.webhookUrl) odpoved = await posliPodepsanyWebhook(text);
+        else if (kanal === 'email') {
+            const z = emaily.tema();
+            const sab = require('./email').sablony.systemoveHlaseni({ znacka: require('./email').znackaZTematu(z).znacka, text: 'Zkušební oznámení ze správy návštěv', uroven: 'info', cas: require('./email').mistniCas() });
+            emaily.fronta.pridej({ typ: 'hlaseni', komu: emaily.recepce(), predmet: sab.predmet, html: sab.html, text: sab.text });
+            return res.json({ success: true });
+        }
         else return res.status(400).json({ error: 'Oznámení jsou vypnutá. Nejdřív vyberte a uložte kanál.' });
         if (odpoved && !odpoved.ok) return res.status(502).json({ error: 'Cílová služba zprávu odmítla (HTTP ' + odpoved.status + '). Zkontrolujte adresu.' });
         res.json({ success: true });
@@ -1917,6 +1998,292 @@ app.post('/api/admin/oznameni-test', express.json(), async (req, res) => {
             : 'cílový server není dostupný';
         res.status(502).json({ error: 'Oznámení se nepodařilo doručit – ' + duvod + '.' });
     }
+});
+
+const emailModul = require('./email');
+function emailNastaveniProSpravu() {
+    const c = emaily.cfg();
+    const predvolba = Object.entries(emailModul.PREDVOLBY).find(([k, p]) => p.host && p.host === c.host);
+    return {
+        host: c.host, port: c.port, zabezpeceni: c.zabezpeceni, uzivatel: c.uzivatel, odesilatel: c.odesilatel,
+        hesloUlozeno: !!c.heslo,
+        predvolba: predvolba ? predvolba[0] : (c.host ? 'vlastni' : ''),
+        recepce: emaily.recepce(),
+        hostitel: ENV.EMAIL_HOSTITEL === '1',
+        navstevnik: ENV.EMAIL_NAVSTEVNIK === '1',
+        denniPrehled: ENV.EMAIL_DENNI_PREHLED === '1',
+        denniCas: emaily.platnyCasDne(ENV.EMAIL_DENNI_CAS) || '07:30',
+        nastaveno: emaily.nastaveno()
+    };
+}
+function cfgZPozadavku(b) {
+    const ulozena = emaily.cfg();
+    const c = emailModul.normalizujCfg({
+        host: b.host, port: b.port, zabezpeceni: b.zabezpeceni, uzivatel: b.uzivatel,
+        heslo: typeof b.heslo === 'string' && b.heslo !== '' ? b.heslo : '', odesilatel: b.odesilatel
+    });
+    if (!c.heslo && c.uzivatel && c.uzivatel === ulozena.uzivatel && c.host === ulozena.host) c.heslo = ulozena.heslo;
+    return c;
+}
+
+app.get('/api/admin/email', (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    res.json({
+        nastaveni: emailNastaveniProSpravu(),
+        predvolby: emailModul.PREDVOLBY,
+        fronta: emaily.fronta.stav(),
+        kanalOznameni: CONFIG.OZNAMENI.kanal,
+        hostiteleZapnuti: hostiteleZapnuti(),
+        posledniPrehled: emaily.ctiStav().denniPrehled || null,
+        lzeUpravit: lzeZapsatKonfiguraci()
+    });
+});
+
+app.post('/api/admin/email-nastaveni', rateLimit(20), express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const b = req.body || {};
+    const c = cfgZPozadavku(b);
+    const zmeny = {};
+    if (c.host || b.smazat === true) {
+        if (b.smazat !== true) {
+            const chyba = emailModul.overCfg(c);
+            if (chyba) return res.status(400).json({ error: chyba });
+        }
+        Object.assign(zmeny, {
+            SMTP_HOST: b.smazat === true ? '' : c.host,
+            SMTP_PORT: b.smazat === true ? '' : String(c.port),
+            SMTP_ZABEZPECENI: b.smazat === true ? '' : c.zabezpeceni,
+            SMTP_UZIVATEL: b.smazat === true ? '' : c.uzivatel,
+            SMTP_ODESILATEL: b.smazat === true ? '' : c.odesilatel
+        });
+        if (b.smazat === true || b.smazatHeslo === true || !c.uzivatel) zmeny.SMTP_HESLO = '';
+        else if (typeof b.heslo === 'string' && b.heslo !== '') {
+            if (/[\r\n]/.test(b.heslo) || b.heslo.length > 500) return res.status(400).json({ error: 'Heslo obsahuje nepovolené znaky.' });
+            if (b.heslo !== b.heslo.trim() || /^["']|["']$/.test(b.heslo)) return res.status(400).json({ error: 'Heslo nesmí začínat ani končit mezerou nebo uvozovkou.' });
+            zmeny.SMTP_HESLO = b.heslo;
+        }
+    }
+    if (b.recepce !== undefined) {
+        const adresy = emailModul.rozdelAdresy(Array.isArray(b.recepce) ? b.recepce.join(',') : b.recepce);
+        const spatne = adresy.filter(a => !emailModul.platnyEmail(a));
+        if (spatne.length) return res.status(400).json({ error: 'Neplatná adresa recepce: ' + spatne.slice(0, 3).join(', ') + '.' });
+        if (adresy.length > 20) return res.status(400).json({ error: 'Adres recepce může být nejvýše 20.' });
+        zmeny.EMAIL_RECEPCE = adresy.join(',');
+    }
+    for (const [k, klic] of [['hostitel', 'EMAIL_HOSTITEL'], ['navstevnik', 'EMAIL_NAVSTEVNIK'], ['denniPrehled', 'EMAIL_DENNI_PREHLED']]) {
+        if (typeof b[k] === 'boolean') zmeny[klic] = b[k] ? '1' : '0';
+    }
+    if (b.denniCas !== undefined) {
+        const cas = emaily.platnyCasDne(b.denniCas);
+        if (!cas) return res.status(400).json({ error: 'Čas denního přehledu zadejte ve tvaru HH:MM, např. 07:30.' });
+        zmeny.EMAIL_DENNI_CAS = cas;
+    }
+    const recepcePo = zmeny.EMAIL_RECEPCE !== undefined ? zmeny.EMAIL_RECEPCE : (ENV.EMAIL_RECEPCE || '');
+    if ((zmeny.EMAIL_DENNI_PREHLED || ENV.EMAIL_DENNI_PREHLED) === '1' && !recepcePo) return res.status(400).json({ error: 'Pro denní přehled zadejte alespoň jednu adresu recepce.' });
+    if (CONFIG.OZNAMENI.kanal === 'email' && b.smazat === true) { zmeny.OZNAMENI_KANAL = 'none'; }
+    try { zapisDoKonfigurace(zmeny); }
+    catch (e) { return res.status(500).json({ error: 'Nastavení se nepodařilo uložit – konfigurační soubor není zapisovatelný.' }); }
+    if (zmeny.OZNAMENI_KANAL) CONFIG.OZNAMENI.kanal = zmeny.OZNAMENI_KANAL;
+    emaily.fronta.probud();
+    console.log('sprava: nastaveni e-mailu zmeneno');
+    res.json({ success: true, nastaveni: emailNastaveniProSpravu() });
+});
+
+app.post('/api/admin/email-test-spojeni', rateLimit(10), express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const v = await emailModul.otestujSmtp(cfgZPozadavku(req.body || {}));
+    res.status(v.ok ? 200 : 502).json(v.ok ? v : { ...v, error: v.zprava });
+});
+
+app.post('/api/admin/email-test', rateLimit(5), express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const b = req.body || {};
+    const c = b.host ? cfgZPozadavku(b) : emaily.cfg();
+    const v = await emailModul.posliTestovaciEmail(c, String(b.komu || '').slice(0, 600), emaily.tema());
+    if (v.ok) console.log('sprava: odeslan zkusebni e-mail');
+    res.status(v.ok ? 200 : 502).json(v.ok ? v : { ...v, error: v.zprava });
+});
+
+app.post('/api/admin/email-prehled', rateLimit(5), express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    try {
+        const v = await emaily.posliPrehled({ vynutit: true });
+        res.status(v.ok ? 200 : 400).json(v.ok ? v : { ...v, error: v.zprava });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.post('/api/admin/email-fronta-zrusit', express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    res.json({ success: true, zruseno: emaily.fronta.zahodCekajici() });
+});
+
+app.post('/api/admin/email-fronta-znovu', express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    emaily.fronta.probud();
+    res.json({ success: true });
+});
+
+app.get('/api/admin/email-nahled/:typ', (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const typ = String(req.params.typ);
+    if (!['hostitel', 'navstevnik', 'prehled', 'hlaseni', 'test'].includes(typ)) return res.status(400).json({ error: 'Neznámá šablona.' });
+    res.json(emaily.nahled(typ));
+});
+
+async function stavGdpr() {
+    const dni = gdpr.uchovavatDni(ENV);
+    const out = {
+        dni, autoMazani: gdpr.autoMazaniZapnuto(ENV), posledniBeh: emaily.ctiStav().gdpr || null,
+        vlastniText: gdpr.nactiVlastniText(ENV_PATH), vychoziText: gdpr.VYCHOZI_TEXT,
+        nahledTextu: gdpr.textSouhlasu(ENV_PATH, ENV, nazevFirmy()), firma: nazevFirmy() || '', keSmazani: null
+    };
+    try { out.keSmazani = await gdpr.spocitejKeSmazani(dbQuery, dni, mistniCasText); } catch (e) {}
+    return out;
+}
+
+let gdprBezi = false;
+async function spustGdprMazani(duvod) {
+    if (gdprBezi) throw new Error('Mazání už právě probíhá.');
+    gdprBezi = true;
+    try {
+        const v = await gdpr.provedMazani({ dbQuery, dni: gdpr.uchovavatDni(ENV), casText: mistniCasText, slozkaPodpisu: CONFIG.SIGNATURES_DIR });
+        v.duvod = duvod;
+        emaily.ulozStav({ gdpr: v });
+        console.log('gdpr: smazano ' + v.navstev + ' navstev, ' + v.osob + ' osob a ' + v.souboru + ' souboru starsich nez ' + v.hranice + ' (' + duvod + ')');
+        return v;
+    } finally { gdprBezi = false; }
+}
+async function denniGdpr() {
+    if (!gdpr.autoMazaniZapnuto(ENV) || !databazePripravena) return;
+    const ted = new Date();
+    const dnes = datumText(ted);
+    const posledni = emaily.ctiStav().gdpr;
+    if (posledni && posledni.cas && datumText(new Date(posledni.cas)) === dnes) return;
+    try { await spustGdprMazani('automaticky'); }
+    catch (e) { console.warn('gdpr: automaticke mazani selhalo: ' + e.message); }
+}
+setTimeout(() => denniGdpr(), 60 * 1000).unref();
+setInterval(() => denniGdpr(), 60 * 60 * 1000).unref();
+
+app.get('/api/admin/gdpr', async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    res.json(await stavGdpr());
+});
+
+app.post('/api/admin/gdpr-mazani', rateLimit(5), express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    if (req.body.potvrzeni !== true) return res.status(400).json({ error: 'Mazání je potřeba potvrdit.' });
+    try { res.json({ success: true, ...(await spustGdprMazani('ručně ve správě')) }); }
+    catch (e) { console.error(e); res.status(e.message === 'Mazání už právě probíhá.' ? 409 : 500).json({ error: e.message === 'Mazání už právě probíhá.' ? e.message : 'Chyba databáze' }); }
+});
+
+app.get('/api/admin/kiosek-nastaveni', (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    res.json({
+        ...nastaveniKiosku(),
+        rezimHostitel: rezimKiosku('KIOSEK_HOSTITEL'), rezimUcel: rezimKiosku('KIOSEK_UCEL'),
+        hostiteleZapnuti: hostiteleZapnuti(), duvodVypnuti: hostiteleZapnuti() ? null : duvodVypnutiHostitelu(),
+        lzeUpravit: lzeZapsatKonfiguraci()
+    });
+});
+
+app.post('/api/admin/nastaveni-kiosku', rateLimit(20), express.json(), (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const b = req.body || {};
+    const zmeny = {};
+    for (const [k, klic] of [['hostitel', 'KIOSEK_HOSTITEL'], ['ucel', 'KIOSEK_UCEL']]) {
+        if (b[k] === undefined) continue;
+        if (!hostiteleModul.REZIMY.includes(b[k])) return res.status(400).json({ error: 'Neplatná volba pro ' + (k === 'ucel' ? 'účel návštěvy' : 'hostitele') + '.' });
+        zmeny[klic] = b[k];
+    }
+    if (typeof b.stitek === 'boolean') zmeny.KIOSEK_STITEK = b.stitek ? '1' : '0';
+    if (b.uchovavatDni !== undefined) {
+        const n = Math.round(Number(b.uchovavatDni));
+        if (!Number.isFinite(n) || n < 30 || n > 3650) return res.status(400).json({ error: 'Lhůta uchování musí být 30 až 3 650 dní.' });
+        zmeny.GDPR_UCHOVAVAT_DNI = String(n);
+    }
+    if (typeof b.automaticky === 'boolean') {
+        zmeny.GDPR_AUTOMATICKY = b.automaticky ? '1' : '0';
+        if (b.automaticky && !zmeny.GDPR_UCHOVAVAT_DNI && !String(ENV.GDPR_UCHOVAVAT_DNI || '').trim()) zmeny.GDPR_UCHOVAVAT_DNI = String(gdpr.uchovavatDni(ENV));
+    }
+    let text = null;
+    if (b.gdprText !== undefined) {
+        text = String(b.gdprText || '').replace(/\r\n/g, '\n').trim();
+        if (text.length > 20000) return res.status(400).json({ error: 'Text souhlasu je příliš dlouhý (nejvýše 20 000 znaků).' });
+        if (text === gdpr.VYCHOZI_TEXT.trim()) text = '';
+    }
+    try {
+        if (Object.keys(zmeny).length) zapisDoKonfigurace(zmeny);
+        if (text !== null) gdpr.ulozText(ENV_PATH, text);
+    } catch (e) { return res.status(500).json({ error: 'Nastavení se nepodařilo uložit – konfigurační soubor není zapisovatelný.' }); }
+    console.log('sprava: nastaveni kiosku zmeneno');
+    res.json({ success: true, nastaveni: nastaveniKiosku() });
+});
+
+async function exportOsoby(id) {
+    const [o] = await dbQuery('SELECT id, jmeno, email, telefon, spolecnost, vytvoreno, podpis_base64, CASE WHEN fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss FROM navstevnici WHERE id = ?', [id]);
+    if (!o) return null;
+    const hs = sqlHostitel();
+    const navstevy = await dbQuery(
+        `SELECT d.id, d.stav, d.cas_prichodu, d.cas_odchodu,
+                CASE WHEN d.podpis_vstup_base64 IS NOT NULL THEN 1 ELSE 0 END AS ma_podpis,
+                CASE WHEN d.fss_encrypted IS NOT NULL THEN 1 ELSE 0 END AS ma_fss${hs.sloupce}
+         FROM dochazka d${hs.join} WHERE d.navstevnik_id = ? ORDER BY d.cas_prichodu ASC`, [id]);
+    return {
+        vytvoreno: mistniCasText(new Date()),
+        spravce: nazevFirmy() || null,
+        osoba: {
+            id: Number(o.id), jmeno: o.jmeno, email: o.email, telefon: o.telefon || null, spolecnost: o.spolecnost || null,
+            registrace: casNaText(o.vytvoreno), podpis: o.podpis_base64 || null, sifrovanyZaznamPodpisu: !!Number(o.ma_fss)
+        },
+        navstevy: navstevy.map(n => ({
+            id: Number(n.id), prichod: casNaText(n.cas_prichodu), odchod: casNaText(n.cas_odchodu),
+            stav: n.stav === 'Uvnitr' ? 'v budově' : 'odešel/a', hostitel: n.hostitel_jmeno || null, ucel: n.ucel || null,
+            podpis: !!Number(n.ma_podpis), sifrovanyZaznamPodpisu: !!Number(n.ma_fss)
+        })),
+        lhutaUchovaniDni: gdpr.uchovavatDni(ENV)
+    };
+}
+
+app.get('/api/admin/osoba/:id/export', rateLimit(20), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Neplatné ID osoby.' });
+    try {
+        const d = await exportOsoby(id);
+        if (!d) return res.status(404).json({ error: 'Osoba nebyla nalezena. Mohla být mezitím smazána.' });
+        const jmenoSouboru = 'osobni_udaje_' + id + '_' + datumText(new Date());
+        console.log('sprava: export osobnich udaju osoby #' + id);
+        if (req.query.format === 'csv') {
+            const r = [['Údaj', 'Hodnota'].map(csvPole).join(';')];
+            for (const [k, v] of [['ID', d.osoba.id], ['Jméno', d.osoba.jmeno], ['E-mail', d.osoba.email], ['Telefon', d.osoba.telefon], ['Společnost', d.osoba.spolecnost], ['Registrace', csvCas(d.osoba.registrace)], ['Podpis uložen', d.osoba.podpis ? 'ano' : 'ne'], ['Správce', d.spravce], ['Lhůta uchování (dní)', d.lhutaUchovaniDni], ['Export vytvořen', csvCas(d.vytvoreno)]]) r.push([k, v].map(csvPole).join(';'));
+            r.push('');
+            r.push(['ID návštěvy', 'Příchod', 'Odchod', 'Stav', 'Hostitel', 'Účel návštěvy', 'Podpis'].map(csvPole).join(';'));
+            for (const n of d.navstevy) r.push([n.id, csvCas(n.prichod), csvCas(n.odchod), n.stav, n.hostitel, n.ucel, n.podpis ? 'ano' : 'ne'].map(csvPole).join(';'));
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', `attachment; filename="${jmenoSouboru}.csv"`);
+            return res.send('﻿' + r.join('\r\n') + '\r\n');
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${jmenoSouboru}.json"`);
+        res.send(JSON.stringify(d, null, 2));
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
+});
+
+app.post('/api/admin/osoba/:id/vymaz', rateLimit(20), express.json(), async (req, res) => {
+    if (!jeAdmin(req, res)) return;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Neplatné ID osoby.' });
+    try {
+        const [o] = await dbQuery('SELECT id FROM navstevnici WHERE id = ?', [id]);
+        if (!o) return res.status(404).json({ error: 'Osoba nebyla nalezena. Mohla být mezitím smazána.' });
+        const d = await dbQuery('DELETE FROM dochazka WHERE navstevnik_id = ?', [id]);
+        await dbQuery('DELETE FROM navstevnici WHERE id = ?', [id]);
+        const souboru = gdpr.smazSouboryOsoby(CONFIG.SIGNATURES_DIR, id);
+        cekajiciNavstevy.delete(id);
+        console.log('gdpr: vymaz osoby #' + id + ' (navstev ' + Number(d.affectedRows || 0) + ', souboru ' + souboru + ')');
+        res.json({ success: true, navstev: Number(d.affectedRows || 0), souboru });
+    } catch (e) { console.error(e); res.status(500).json({ error: 'Chyba databáze' }); }
 });
 
 app.post('/api/admin/nastaveni-ip', express.json(), (req, res) => {
@@ -1947,16 +2314,11 @@ app.post('/api/admin/odhlasit', (req, res) => {
     res.json({ success: true });
 });
 
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 async function exportMssql(req, res) {
     try {
         console.log('Spouštím export dat (MSSQL)...');
         const p = await mssqlSpojeni();
-<<<<<<< HEAD
-        let sql = `-- LINTECH Export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
-=======
         let sql = `-- GuestBook – export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
         for (const t of seznamPovolenychTabulek()) {
             let popis;
@@ -1991,11 +2353,7 @@ async function exportMssql(req, res) {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
-<<<<<<< HEAD
-        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
-=======
         res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         res.send(sql);
         console.log('Export dat hotov');
     } catch (e) {
@@ -2004,16 +2362,27 @@ async function exportMssql(req, res) {
     }
 }
 
+function exportSqlite(req, res) {
+    try {
+        const sql = vestavena.exportSql();
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        res.setHeader('Content-Type', 'application/sql; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
+        res.send(sql);
+        console.log('export vestavene databaze hotov');
+    } catch (e) {
+        console.error('Chyba exportu:', e);
+        res.status(500).json({ error: 'Export selhal: ' + e.message });
+    }
+}
+
 app.get('/api/export-db', rateLimit(5), async (req, res) => {
     if (DB_TYP === 'mssql') return exportMssql(req, res);
+    if (DB_TYP === 'sqlite') return exportSqlite(req, res);
     try {
         console.log('Spouštím export databáze...');
         const conn = await pool.getConnection();
-<<<<<<< HEAD
-        let sql = `-- LINTECH Export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
-=======
         let sql = `-- GuestBook – export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         sql += `USE \`${CONFIG.DB.database}\`;\n\nSET NAMES utf8mb4;\nSET time_zone = '+00:00';\n\n`;
 
         const [tables] = await conn.execute(`SHOW TABLES`);
@@ -2049,11 +2418,7 @@ app.get('/api/export-db', rateLimit(5), async (req, res) => {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
-<<<<<<< HEAD
-        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
-=======
         res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
->>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         res.send(sql);
         console.log('Export hotov');
     } catch (e) {
@@ -2078,14 +2443,8 @@ const server = app.listen(CONFIG.PORT, CONFIG.HOST, async () => {
     }
     oznamAdminCestu('po startu');
     spustRotaci();
-    try {
-        await dbQuery('SELECT 1');
-        console.log('databaze pripojena');
-        try { await dbQuery('SELECT fss_encrypted FROM navstevnici LIMIT 1'); }
-        catch (e) { console.warn('chybi sloupce fss_encrypted, spustte migrace_fss.sql'); }
-    } catch (e) {
-        console.error('databaze nejede:', e.message);
-    }
+    try { await pripravDatabazi(); }
+    catch (e) { console.error('databaze nejede:', e.message); }
 });
 
 let spravaServer = null;
