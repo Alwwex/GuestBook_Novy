@@ -477,12 +477,19 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-shrink:0;">
             <h2 style="margin:0; border:none; padding:0;">Diagnostika zařízení</h2>
             <div style="display:flex; gap:10px;">
+<<<<<<< HEAD
+=======
                 <button class="btn btn-outline" style="padding:11px 20px; font-size:15px;" onclick="provedServisniAkci('debug')">Debug konzole</button>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                 <button class="btn btn-blue" style="padding:11px 20px; font-size:15px;" onclick="spustDiagnostiku()">Zkontrolovat znovu</button>
                 <button class="btn btn-outline" style="padding:11px 20px; font-size:15px;" onclick="switchView('home')">Zavřít</button>
             </div>
         </div>
+<<<<<<< HEAD
+        <p style="margin:0 0 14px; color:#6b7482; font-size:14.5px; flex-shrink:0;">Správa dat a pokynů běží ve webové administraci na adrese uvedené v konzoli serveru. Tady se řeší jen tenhle kiosek a tablet.</p>
+=======
         <p style="margin:0 0 14px; color:#6b7482; font-size:14.5px; flex-shrink:0;">Kontrola tohoto kiosku a podpisového tabletu. Logy a celkový stav systému najdete v debug konzoli.</p>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; flex:1; min-height:0;">
             <div class="diag-list" style="align-content:start;">
                 <div class="diag-row" id="diag-api"><span class="diag-dot"></span><div><b>API server</b><small>Spojení a platnost klíče</small></div><em>–</em></div>
@@ -553,8 +560,13 @@
 
 <div id="pinOverlay" class="kiosk-alert-overlay" style="z-index:2500;">
     <div class="kiosk-alert-box" style="max-width:420px;">
+<<<<<<< HEAD
+        <h3>Vstup do administrace</h3>
+        <p style="color:#6b7482; margin:6px 0 18px;">Zadejte přístupový kód.</p>
+=======
         <h3>Servisní přístup</h3>
         <p style="color:#6b7482; margin:6px 0 18px;">Zadejte servisní PIN.</p>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         <div id="pin-dots" style="display:flex; gap:12px; justify-content:center; margin-bottom:22px;"></div>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
             <button class="btn btn-outline pin-key" onclick="pinStisk('1')">1</button>
@@ -1734,6 +1746,22 @@
         });
     }
 
+<<<<<<< HEAD
+    let logoTapy = [];
+    let pinZadany = '';
+    document.querySelector('.header .logo').addEventListener('click', () => {
+        const now = Date.now();
+        logoTapy = logoTapy.filter(t => now - t < 3000);
+        logoTapy.push(now);
+        if (logoTapy.length >= 5) {
+            logoTapy = [];
+            if (!ENV.ADMIN_PIN) { showKioskAlert('Administrace', 'V souboru .env chybí ADMIN_PIN.'); return; }
+            otevriPin();
+        }
+    });
+    function otevriPin() {
+        pinZadany = '';
+=======
     let pinZadany = '';
     let pinAkce = null;
     const { ipcRenderer: servisIpc } = require('electron');
@@ -1779,6 +1807,7 @@
     function otevriPin(akce) {
         pinZadany = '';
         pinAkce = akce || 'diagnostika';
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         vykresliPinTecky();
         document.getElementById('pinOverlay').style.display = 'flex';
     }
@@ -1792,7 +1821,11 @@
         pinZadany += c;
         vykresliPinTecky();
         if (pinZadany.length >= (ENV.ADMIN_PIN || '').length) {
+<<<<<<< HEAD
+            if (pinZadany === ENV.ADMIN_PIN) { zavriPin(); switchView('admin'); }
+=======
             if (pinZadany === ENV.ADMIN_PIN) { const akce = pinAkce; zavriPin(); provedServisniAkci(akce); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             else {
                 pinZadany = '';
                 const box = document.querySelector('#pinOverlay .kiosk-alert-box');

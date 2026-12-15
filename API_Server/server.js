@@ -685,7 +685,11 @@ app.post('/api/stav-kiosku', rateLimit(30), (req, res) => {
     if (req.body && req.body.vypnuto) {
         if (stavKiosku.cas) {
             console.log('kiosek ohlasil radne vypnuti');
+<<<<<<< HEAD
+            posliOznameni('GuestBook: kiosek byl vypnut (radne ukonceni aplikace).');
+=======
             posliOznameni('GuestBook: kiosek byl vypnut (řádné ukončení aplikace).');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         }
         stavKiosku = { cas: 0, tablet: null, vypnuto: Date.now() };
         stavHlidace.kiosek = true;
@@ -838,7 +842,11 @@ async function posliTeams(text) {
     });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
+<<<<<<< HEAD
+    await fetch(CONFIG.OZNAMENI.teamsUrl, {
+=======
     return await fetch(CONFIG.OZNAMENI.teamsUrl, {
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: telo,
@@ -858,7 +866,11 @@ async function posliPodepsanyWebhook(text) {
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
+<<<<<<< HEAD
+    await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
+=======
     return await fetch(CONFIG.OZNAMENI.webhookUrl, { method: 'POST', headers, body: telo, signal: ctrl.signal })
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         .finally(() => clearTimeout(t));
 }
 
@@ -876,18 +888,30 @@ async function hlidac() {
     try { await dbQuery('SELECT 1'); } catch (e) { dbOk = false; }
     if (dbOk !== stavHlidace.db) {
         stavHlidace.db = dbOk;
+<<<<<<< HEAD
+        posliOznameni(dbOk ? 'LINTECH kiosek: databaze zase bezi.' : 'LINTECH kiosek: vypadla databaze, podpisy se neukladaji!');
+=======
         posliOznameni(dbOk ? 'GuestBook: databáze je opět dostupná.' : 'GuestBook: databáze je nedostupná – nové registrace a podpisy se neukládají.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     const kiosekOk = stavKiosku.cas === 0 || (Date.now() - stavKiosku.cas) < 90 * 1000;
     if (kiosekOk !== stavHlidace.kiosek) {
         stavHlidace.kiosek = kiosekOk;
+<<<<<<< HEAD
+        posliOznameni(kiosekOk ? 'LINTECH kiosek: aplikace se zase hlasi.' : 'LINTECH kiosek: aplikace se prestala hlasit (mozna spadla nebo je bez site).');
+=======
         posliOznameni(kiosekOk ? 'GuestBook: kiosek se opět hlásí.' : 'GuestBook: kiosek se přestal hlásit (aplikace neběží nebo je bez připojení k síti).');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     if (stavKiosku.cas > 0 && stavKiosku.tablet !== null) {
         const tabletOk = stavKiosku.tablet;
         if (tabletOk !== stavHlidace.tablet) {
             stavHlidace.tablet = tabletOk;
+<<<<<<< HEAD
+            posliOznameni(tabletOk ? 'LINTECH kiosek: podpisovy tablet pripojen.' : 'LINTECH kiosek: podpisovy tablet je ODPOJENY.');
+=======
             posliOznameni(tabletOk ? 'GuestBook: podpisový tablet je připojen.' : 'GuestBook: podpisový tablet je odpojený.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         }
     }
 }
@@ -895,6 +919,19 @@ setInterval(hlidac, 30000);
 
 const ADMIN_SRC = path.join(__dirname, 'admin_panel.html');
 
+<<<<<<< HEAD
+function vlozBrandingDoPanelu(html) {
+    try {
+        const themePath = path.join(path.dirname(ENV_PATH), 'theme.json');
+        if (!fs.existsSync(themePath)) return html;
+        const t = JSON.parse(fs.readFileSync(themePath, 'utf-8'));
+        let vlozka = '';
+        const css = [];
+        if (/^#[0-9a-f]{6}$/i.test(t.primarni || '')) css.push('--blue:' + t.primarni);
+        if (/^#[0-9a-f]{6}$/i.test(t.akcent || '')) css.push('--red:' + t.akcent);
+        if (/^#[0-9a-f]{6}$/i.test(t.pozadi || '')) css.push('--paper:' + t.pozadi);
+        if (css.length) vlozka += '<style>:root{' + css.join(';') + '}</style>';
+=======
 function nactiBranding() {
     const out = { company: null, logo: null, primarni: null, akcent: null, pozadi: null };
     try {
@@ -906,12 +943,18 @@ function nactiBranding() {
         out.akcent = hex(t.akcent);
         out.pozadi = hex(t.pozadi);
         out.company = (typeof t.companyName === 'string' && t.companyName.trim()) ? t.companyName.trim().slice(0, 120) : null;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         let logoData = (typeof t.logoData === 'string' && t.logoData.startsWith('data:image/') && t.logoData.length < 4 * 1024 * 1024) ? t.logoData : null;
         if (!logoData && t.logo && fs.existsSync(t.logo) && fs.statSync(t.logo).size < 3 * 1024 * 1024) {
             const pripona = path.extname(t.logo).toLowerCase();
             const mime = pripona === '.svg' ? 'image/svg+xml' : (pripona === '.jpg' || pripona === '.jpeg') ? 'image/jpeg' : pripona === '.webp' ? 'image/webp' : pripona === '.ico' ? 'image/x-icon' : 'image/png';
             logoData = 'data:' + mime + ';base64,' + fs.readFileSync(t.logo).toString('base64');
         }
+<<<<<<< HEAD
+        vlozka += '<script>window.GB_BRAND=' + JSON.stringify({ company: t.companyName || null, logo: logoData }) + '</script>';
+        return html.replace('</head>', vlozka + '</head>');
+    } catch (e) { return html; }
+=======
         out.logo = logoData;
     } catch (e) {}
     return out;
@@ -930,6 +973,7 @@ function brandingVlozka(b) {
 function vlozBrandingDoPanelu(html) {
     try { return html.replace('</head>', brandingVlozka(nactiBranding()) + '</head>'); }
     catch (e) { return html; }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 let adminHtml = null;
 
@@ -985,9 +1029,13 @@ function oznamAdminCestu(duvod) {
         posliOznameni(`GuestBook – nová adresa správy: ${url}\n(Heslo zůstává stejné jako dřív.)`);
     }
 }
+<<<<<<< HEAD
+function rotujAdminCestu() {
+=======
 let predchoziAdminPath = null;
 function rotujAdminCestu() {
     predchoziAdminPath = { cesta: aktualniAdminPath, platiDo: Date.now() + 2 * 60 * 1000 };
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     aktualniAdminPath = novaAdminCesta();
     oznamAdminCestu('nova adresa');
 }
@@ -1021,6 +1069,8 @@ function jePod(req, suffix) {
     return req.path === aktualniAdminPath + suffix;
 }
 
+<<<<<<< HEAD
+=======
 const FONTY_DIR = path.join(__dirname, 'fonts');
 const FONTY_SOUBORY = new Set(['fonts.css', 'FunnelDisplay-latin.woff2', 'FunnelDisplay-latin-ext.woff2', 'FunnelSans-latin.woff2', 'FunnelSans-latin-ext.woff2']);
 app.get(/^\/sprava\/fonts\/([A-Za-z0-9.-]+)$/, (req, res) => {
@@ -1192,17 +1242,44 @@ document.getElementById('formular').addEventListener('submit', async e => {
 </script></body></html>`;
 }
 
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)$/i, (req, res, next) => {
     if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
     if (req.path !== aktualniAdminPath) {
         const ip = String(req.ip || '');
         if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') {
+<<<<<<< HEAD
+            return res.redirect(aktualniAdminPath);
+        }
+        return res.status(404).send('Nenalezeno.');
+    }
+    res.type('html').send(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINTECH sprava</title><style>
+body{font-family:'Segoe UI',sans-serif;background:#F4F6F9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.box{background:#fff;border:1px solid #E3E8EF;border-top:4px solid #EE2737;border-radius:14px;padding:34px;width:min(92vw,380px);box-shadow:0 18px 50px rgba(0,32,91,.10)}
+h1{color:#00205B;font-size:22px;margin:0 0 6px}p{color:#6b7482;font-size:14px;margin:0 0 18px}
+input{width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #E3E8EF;border-radius:10px;font-size:16px}
+button{width:100%;margin-top:12px;padding:14px;background:#00205B;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
+.err{color:#a11624;font-size:13.5px;margin-top:10px;display:none}
+</style></head><body><div class="box"><h1>Správa systému</h1><p>Zadejte přístupové heslo.</p>
+<input type="password" id="h" placeholder="Heslo" autofocus>
+<button onclick="prihlasit()">Přihlásit</button><div class="err" id="e">Nesprávné heslo.</div>
+<script>
+async function prihlasit(){
+  const r = await fetch(location.pathname + '/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({heslo: document.getElementById('h').value})});
+  if(r.ok){ const d = await r.json(); location.href = location.pathname + '/panel?t=' + d.token; }
+  else document.getElementById('e').style.display='block';
+}
+document.getElementById('h').addEventListener('keydown', e => { if(e.key==='Enter') prihlasit(); });
+</script></div></body></html>`);
+=======
             const dotaz = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
             return res.redirect(aktualniAdminPath + dotaz);
         }
         return res.status(404).send('Nenalezeno.');
     }
     res.type('html').send(stranaPrihlaseni());
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 });
 
 const PRIJIMANA_HESLA = [];
@@ -1235,6 +1312,17 @@ function overAdminHeslo(poslane) {
 const adminLoginPokusy = new Map();
 app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
     if (!jeSpravaPovolena(req)) return res.status(404).json({ error: 'Nenalezeno.' });
+<<<<<<< HEAD
+    if (req.path !== aktualniAdminPath + '/login') return res.status(404).json({ error: 'Nenalezeno.' });
+    const ip = req.ip;
+    const pokusy = adminLoginPokusy.get(ip) || [];
+    const aktualni = pokusy.filter(t => Date.now() - t < 10 * 60 * 1000);
+    if (aktualni.length >= 8) return res.status(429).json({ error: 'Moc pokusů, zkuste to za chvíli.' });
+    if (overAdminHeslo(req.body.heslo)) {
+        const token = crypto.randomBytes(24).toString('hex');
+        adminTokeny.set(token, Date.now());
+        return res.json({ token });
+=======
     const predchoziPlati = predchoziAdminPath && Date.now() < predchoziAdminPath.platiDo && req.path === predchoziAdminPath.cesta + '/login';
     if (req.path !== aktualniAdminPath + '/login' && !predchoziPlati) return res.status(404).json({ error: 'Nenalezeno.' });
     const ip = req.ip;
@@ -1245,6 +1333,7 @@ app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
         const token = crypto.randomBytes(24).toString('hex');
         adminTokeny.set(token, Date.now());
         return res.json({ token, cesta: aktualniAdminPath });
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
     aktualni.push(Date.now());
     adminLoginPokusy.set(ip, aktualni);
@@ -1252,6 +1341,11 @@ app.post(/^\/sprava(?:_[a-z0-9]+|\d*)\/login$/i, express.json(), (req, res) => {
 });
 
 app.get(/^\/sprava(?:_[a-z0-9]+|\d*)\/panel$/i, (req, res) => {
+<<<<<<< HEAD
+    if (req.path !== aktualniAdminPath + '/panel') return res.status(404).send('Nenalezeno.');
+    if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath);
+    if (!adminHtml) return res.status(503).send('Správa není k dispozici (chybí admin.enc).');
+=======
     if (!jeSpravaPovolena(req)) return res.status(404).send('Nenalezeno.');
     if (req.path !== aktualniAdminPath + '/panel') {
         const ip = String(req.ip || '');
@@ -1260,6 +1354,7 @@ app.get(/^\/sprava(?:_[a-z0-9]+|\d*)\/panel$/i, (req, res) => {
     }
     if (!overAdminToken(String(req.query.t || ''))) return res.redirect(aktualniAdminPath + (req.query.t ? '?vyprselo=1' : ''));
     if (!adminHtml) return res.status(503).type('text').send('Webová správa momentálně není k dispozici.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     res.type('html').send(adminHtml);
 });
 
@@ -1447,6 +1542,8 @@ app.post('/api/admin/rotace-prepni', express.json(), (req, res) => {
     });
 });
 
+<<<<<<< HEAD
+=======
 const SERVER_START = Date.now();
 
 function jeAdmin(req, res) {
@@ -1850,11 +1947,16 @@ app.post('/api/admin/odhlasit', (req, res) => {
     res.json({ success: true });
 });
 
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 async function exportMssql(req, res) {
     try {
         console.log('Spouštím export dat (MSSQL)...');
         const p = await mssqlSpojeni();
+<<<<<<< HEAD
+        let sql = `-- LINTECH Export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
+=======
         let sql = `-- GuestBook – export dat (Microsoft SQL Server)\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- Exportují se jen tabulky GuestBooku (schéma se nemění, jen data)\n-- =====================================================\n\n`;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
         for (const t of seznamPovolenychTabulek()) {
             let popis;
@@ -1889,7 +1991,11 @@ async function exportMssql(req, res) {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
+<<<<<<< HEAD
+        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
+=======
         res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         res.send(sql);
         console.log('Export dat hotov');
     } catch (e) {
@@ -1903,7 +2009,11 @@ app.get('/api/export-db', rateLimit(5), async (req, res) => {
     try {
         console.log('Spouštím export databáze...');
         const conn = await pool.getConnection();
+<<<<<<< HEAD
+        let sql = `-- LINTECH Export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
+=======
         let sql = `-- GuestBook – export databáze\n-- Datum: ${new Date().toISOString()}\n-- Databáze: ${CONFIG.DB.database}\n-- =====================================================\n\n`;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         sql += `USE \`${CONFIG.DB.database}\`;\n\nSET NAMES utf8mb4;\nSET time_zone = '+00:00';\n\n`;
 
         const [tables] = await conn.execute(`SHOW TABLES`);
@@ -1939,7 +2049,11 @@ app.get('/api/export-db', rateLimit(5), async (req, res) => {
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         res.setHeader('Content-Type', 'application/sql');
+<<<<<<< HEAD
+        res.setHeader('Content-Disposition', `attachment; filename="lintech_export_${timestamp}.sql"`);
+=======
         res.setHeader('Content-Disposition', `attachment; filename="guestbook_zaloha_${timestamp}.sql"`);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         res.send(sql);
         console.log('Export hotov');
     } catch (e) {

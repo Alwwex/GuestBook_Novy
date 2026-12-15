@@ -187,6 +187,14 @@ cd ../App_ELek
 npm install
 
 npm start                  # normální start; při prvním spuštění otevře průvodce
+<<<<<<< HEAD
+npm run pruvodce           # vynutí průvodce (např. změna role)
+npm run nastaveni          # jen okno místního nastavení kiosku
+npm run sprava             # otevře okno webové správy
+DEBUG=1 npm start          # navíc otevře DevTools ve všech oknech
+```
+
+=======
 npm run kiosek             # kiosek (v běžící aplikaci ho přenese do popředí)
 npm run nastaveni          # místní nastavení kiosku
 npm run sprava             # okno webové správy
@@ -201,6 +209,7 @@ npm run nastaveni -- --devtools   # DevTools k libovolnému příkazu
 
 Když už aplikace běží, příkaz se předá běžící instanci a jen otevře požadované okno. V oknech aplikace fungují zkratky Ctrl+Shift+D (debug konzole), Ctrl+Shift+T (diagnostika kiosku), Ctrl+Shift+A (nastavení) a Ctrl+Shift+S (správa); na kiosku si D a T vyžádají servisní PIN. Logy jsou v `<data aplikace>/logs/`.
 
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 Ve vývoji spouští Electron server ze sousední složky `../API_Server` (v zabaleném stavu z `resources/API_Server`). Server jde pustit i samostatně, bez Electronu:
 
 ```bash

@@ -2,6 +2,13 @@
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
+<<<<<<< HEAD
+<title>Průvodce nastavením kiosku</title>
+<style>
+:root {
+    --blue:#00205B; --blue-2:#002a75; --red:#EE2737; --ink:#454142;
+    --paper:#F4F6F9; --line:#E3E8EF; --ok:#1f9d55; --muted:#6b7482;
+=======
 <title>Průvodce instalací – GuestBook</title>
 <link rel="stylesheet" href="www/fonts/fonts.css">
 <style>
@@ -11,10 +18,208 @@
     --radius:14px; --shadow:0 18px 50px rgba(0,32,91,.10);
     --display:'Funnel Display','Segoe UI',sans-serif;
     --sans:'Funnel Sans','Segoe UI',sans-serif;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 * { box-sizing:border-box; }
 html, body { height:100%; }
 body {
+<<<<<<< HEAD
+    margin:0; font-family:'Segoe UI',sans-serif; background:var(--paper); color:var(--ink);
+    display:flex; height:100vh; overflow:hidden;
+}
+
+aside {
+    width:272px; flex-shrink:0; color:#fff; padding:30px 22px 22px;
+    display:flex; flex-direction:column;
+    background:
+        radial-gradient(600px 300px at -10% -10%, rgba(238,39,55,.22), transparent 60%),
+        radial-gradient(circle at 1px 1px, rgba(255,255,255,.055) 1px, transparent 0) 0 0/22px 22px,
+        linear-gradient(165deg, #001743 0%, var(--blue) 55%, #002d7d 100%);
+}
+aside .brand { display:flex; align-items:center; gap:12px; min-height:44px; }
+aside .brand img { max-height:36px; max-width:120px; background:#fff; border-radius:8px; padding:4px 8px; display:none; }
+aside h1 { font-size:19px; margin:0; letter-spacing:.6px; font-weight:700; }
+aside .sub { color:#9fb0cf; font-size:12px; margin-top:5px; }
+.kroky { margin-top:28px; display:flex; flex-direction:column; gap:3px; }
+.krok-pill {
+    padding:10px 12px; border-radius:10px; font-size:13.5px; color:#8fa0c2;
+    display:flex; gap:11px; align-items:center; border:1px solid transparent;
+    transition: background .15s, color .15s; user-select:none;
+}
+.krok-pill i {
+    width:22px; height:22px; border-radius:50%; border:2px solid #3a4f7e; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-size:11px; font-weight:700;
+    transition: background .2s, border-color .2s;
+}
+.krok-pill.klik { cursor:pointer; }
+.krok-pill.klik:hover { background:rgba(255,255,255,.07); color:#fff; }
+.krok-pill.aktivni { background:rgba(255,255,255,.11); color:#fff; border-color:rgba(255,255,255,.10); }
+.krok-pill.aktivni i { border-color:var(--red); background:var(--red); color:#fff; }
+.krok-pill.hotovo { color:#dfe7f4; }
+.krok-pill.hotovo i { border-color:var(--ok); background:var(--ok); color:#fff; }
+.pokrok { margin-top:auto; }
+.pokrok small { color:#9fb0cf; font-size:11.5px; letter-spacing:.4px; }
+.pokrok .bar { height:6px; background:rgba(255,255,255,.14); border-radius:99px; margin-top:8px; overflow:hidden; }
+.pokrok .bar i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg, var(--red), #ff7482); transition:width .35s ease; }
+
+main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.obsah { flex:1; padding:36px 46px; overflow-y:auto; }
+.obsah h2 { color:var(--blue); margin:0 0 6px; font-size:27px; letter-spacing:-.3px; }
+.obsah .pod { color:var(--muted); margin:0 0 24px; font-size:14.5px; max-width:720px; }
+footer {
+    padding:15px 46px; border-top:1px solid var(--line); background:#fff;
+    display:flex; justify-content:space-between; align-items:center;
+}
+button { font-family:inherit; font-size:15px; font-weight:600; padding:12px 26px; border-radius:10px; border:none; cursor:pointer; transition:transform .12s, box-shadow .12s, background .15s; }
+button:active { transform:translateY(1px); }
+.b-blue { background:var(--blue); color:#fff; box-shadow:0 6px 16px rgba(0,32,91,.22); }
+.b-blue:hover { background:var(--blue-2); }
+.b-blue:disabled { opacity:.45; cursor:default; box-shadow:none; }
+.b-out { background:#fff; border:1.5px solid var(--line); color:var(--ink); }
+.b-out:hover { border-color:var(--blue); color:var(--blue); }
+
+label { display:block; font-size:13.5px; font-weight:600; margin:14px 0 6px; }
+label .tip { font-weight:400; color:#8a929e; }
+input[type=text], input[type=password] {
+    width:100%; max-width:460px; padding:12px 14px; border:1.5px solid var(--line);
+    border-radius:10px; font-size:15px; font-family:inherit; background:#fbfcfe;
+}
+input:focus, textarea:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 4px rgba(0,32,91,.10); background:#fff; }
+textarea { width:100%; max-width:640px; padding:12px; border:1.5px solid var(--line); border-radius:10px; font-family:monospace; font-size:12.5px; min-height:90px; background:#fbfcfe; }
+
+.volby { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-top:8px; max-width:860px; }
+.volba {
+    background:#fff; border:2px solid var(--line); border-radius:14px; padding:18px;
+    cursor:pointer; transition:border-color .15s, transform .15s, box-shadow .15s; text-align:left;
+}
+.volba:hover { border-color:var(--blue); transform:translateY(-2px); box-shadow:0 10px 24px rgba(0,32,91,.08); }
+.volba.vybrano { border-color:var(--red); box-shadow:0 10px 24px rgba(238,39,55,.10); }
+.volba.mimo { opacity:.45; pointer-events:none; }
+.volba b { display:block; color:var(--blue); margin:10px 0 6px; font-size:16px; }
+.volba span { font-size:13px; color:var(--muted); line-height:1.45; }
+.volba .obr { height:64px; display:flex; align-items:center; }
+.volba .vlajka { font-size:30px; line-height:1; }
+
+.stav { margin-top:14px; padding:12px 14px; border-radius:10px; font-size:14px; display:none; max-width:720px; }
+.stav.ok { display:block; background:#e7f7ef; color:#0e6b39; }
+.stav.chyba { display:block; background:#fdeaec; color:#a11624; }
+.stav.info { display:block; background:#eef2f8; color:#39496b; }
+pre.log { background:#0d1b3d; color:#c9d4e6; padding:12px 14px; border-radius:10px; font-size:11.5px; max-width:720px; overflow:auto; max-height:180px; }
+
+.chip { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; padding:7px 13px; border-radius:99px; }
+.chip::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+.chip.on { background:#e7f7ef; color:#0e6b39; }
+.chip.off { background:#fdf3e4; color:#8a5a00; }
+
+.barvy { display:flex; gap:18px; align-items:flex-end; margin-top:6px; flex-wrap:wrap; }
+.barvy input[type=color] { width:58px; height:42px; border:1px solid var(--line); border-radius:10px; padding:2px; background:#fff; cursor:pointer; }
+
+code.kod { display:block; background:#0d1b3d; color:#c9d4e6; padding:14px; border-radius:10px; word-break:break-all; font-size:12px; margin-top:10px; max-width:640px; user-select:all; }
+.par-karta { display:flex; gap:16px; align-items:flex-start; background:#fbfcfe; border:1px solid var(--line); border-radius:14px; padding:18px 20px; max-width:640px; }
+.par-ik { width:46px; height:46px; border-radius:12px; background:#eef2fa; color:var(--blue); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.par-pole { width:100%; min-height:86px; resize:vertical; font-family:Consolas, monospace; font-size:12.5px; line-height:1.5; border:1.5px dashed #b9c4d4; border-radius:10px; padding:11px 13px; background:#fff; box-sizing:border-box; }
+.par-pole:focus { border-color:var(--blue); border-style:solid; outline:none; }
+
+.palety { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.paleta {
+    display:flex; align-items:center; gap:12px; padding:11px 14px; border:2px solid var(--line);
+    border-radius:11px; cursor:pointer; background:#fff; transition:border-color .15s, transform .12s;
+}
+.paleta:hover { border-color:var(--blue); transform:translateX(2px); }
+.paleta.vybrana { border-color:var(--red); box-shadow:0 4px 14px rgba(238,39,55,.12); }
+.paleta .swatche { display:flex; }
+.paleta .sw { width:27px; height:27px; border-radius:50%; border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+.paleta .sw + .sw { margin-left:-9px; }
+.paleta b { font-size:13.5px; font-weight:600; }
+.paleta small { display:block; font-size:11px; color:#96a0ad; }
+.paleta .fajfka { margin-left:auto; color:var(--red); font-weight:800; visibility:hidden; }
+.paleta.vybrana .fajfka { visibility:visible; }
+
+.prepinac { display:inline-flex; align-items:center; gap:10px; cursor:pointer; margin-top:10px; font-size:14.5px; }
+.prepinac input { width:44px; height:24px; appearance:none; background:#c8d0dc; border-radius:14px; position:relative; cursor:pointer; transition:background .15s; flex-shrink:0; }
+.prepinac input:checked { background:var(--ok); }
+.prepinac input::after { content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.prepinac input:checked::after { left:22px; }
+
+ul.souhrn { list-style:none; padding:0; max-width:560px; }
+ul.souhrn li { padding:10px 14px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; background:#fff; font-size:14px; display:flex; justify-content:space-between; gap:16px; }
+ul.souhrn li b { color:var(--blue); flex-shrink:0; }
+ul.souhrn li span { text-align:right; }
+
+.logo-radek { display:flex; align-items:center; gap:14px; margin-top:12px; }
+.logo-box {
+    width:150px; height:64px; border:1.5px dashed var(--line); border-radius:10px; background:#fff;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; padding:6px;
+}
+.logo-box img { max-width:100%; max-height:100%; }
+.logo-box small { color:#a7b0bc; font-size:12px; }
+
+.nahled-wrap { margin-top:26px; max-width:720px; }
+.nahled-wrap > label { margin-bottom:10px; }
+.kiosk-prev {
+    --p:#00205B; --a:#EE2737; --bg:#f4f6f9;
+    border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--bg);
+    box-shadow:0 18px 46px rgba(0,32,91,.14); font-size:12px; user-select:none;
+}
+.kp-top { background:#fff; border-bottom:1px solid rgba(0,0,0,.06); padding:10px 16px; display:flex; justify-content:space-between; align-items:center; }
+.kp-logo { display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px; color:var(--p); letter-spacing:.5px; min-height:26px; }
+.kp-logo img { max-height:26px; max-width:110px; }
+.kp-langs { display:flex; gap:4px; }
+.kp-langs span { border:1.5px solid var(--line); border-radius:6px; padding:3px 7px; font-weight:700; font-size:10px; color:#6b7482; background:#fff; }
+.kp-langs span.on { background:var(--p); border-color:var(--p); color:#fff; }
+.kp-hero { text-align:center; padding:26px 16px 6px; }
+.kp-hero b { display:block; font-size:22px; color:var(--p); letter-spacing:-.4px; }
+.kp-hero small { color:#6b7482; font-size:12px; }
+.kp-menu { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; padding:18px 20px 24px; }
+.kp-btn { background:#fff; border:1.5px solid rgba(0,0,0,.08); border-radius:12px; padding:14px 12px; min-height:74px; }
+.kp-btn b { display:block; color:var(--p); font-size:13px; margin-bottom:4px; }
+.kp-btn span { color:#6b7482; font-size:10.5px; line-height:1.35; display:block; }
+.kp-btn.leave { border-color:var(--a); }
+.kp-btn.leave b { color:var(--a); }
+
+@keyframes stepIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+.obsah > * { animation:stepIn .28s ease both; }
+:focus-visible { outline:3px solid #35b6d8; outline-offset:2px; border-radius:6px; }
+.napoveda-odkaz { display:inline-flex; width:17px; height:17px; border-radius:50%; background:var(--blue); color:#fff; font-size:11px; font-weight:700; align-items:center; justify-content:center; cursor:pointer; vertical-align:middle; margin-left:6px; }
+.modal-pozadi { position:fixed; inset:0; background:rgba(10,20,45,.5); display:none; align-items:center; justify-content:center; z-index:50; }
+.modal-pozadi.zobrazit { display:flex; }
+.modal { background:#fff; border-radius:14px; max-width:520px; width:92%; padding:22px 24px; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+.modal h3 { margin:0 0 10px; color:var(--blue); font-size:17px; }
+.modal p, .modal ol { font-size:13.5px; line-height:1.6; }
+.modal ol { padding-left:20px; margin:8px 0; }
+.modal .patka { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+.blok {
+    background:#fff; border:1px solid var(--line); border-radius:14px; max-width:680px;
+    margin-top:18px; box-shadow:0 8px 22px rgba(0,32,91,.05); overflow:hidden;
+}
+.blok-hlava { display:flex; align-items:center; gap:12px; padding:16px 20px; }
+.blok-ik {
+    width:36px; height:36px; border-radius:10px; background:#eef2f8; color:var(--blue);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.blok-hlava b { color:var(--blue); font-size:15px; }
+.blok-hlava small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; margin-top:2px; }
+.stitek {
+    margin-left:auto; font-size:10.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+    color:#8a5a00; background:#fdf3e4; border-radius:99px; padding:4px 11px; flex-shrink:0;
+}
+.stitek.modry { color:#39496b; background:#eef2f8; }
+.blok-telo { padding:2px 20px 20px 68px; }
+.blok-telo label:first-child { margin-top:0; }
+@media (max-width:760px) { .blok-telo { padding-left:20px; } }
+
+details.blok summary { list-style:none; cursor:pointer; }
+details.blok summary::-webkit-details-marker { display:none; }
+details.blok summary .sipecka { margin-left:12px; color:#a7b0bc; font-size:11px; transition:transform .18s; flex-shrink:0; }
+details.blok[open] summary .sipecka { transform:rotate(90deg); }
+details.blok summary:hover { background:#fafbfd; }
+details.blok[open] summary { border-bottom:1px solid var(--line); margin-bottom:14px; }
+
+.pole-mriz { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; max-width:640px; }
+.pole-mriz .cely { grid-column:1 / -1; }
+.pole-mriz input { max-width:none; }
+@media (max-width:700px) { .pole-mriz { grid-template-columns:1fr; } }
+=======
     margin:0; font-family:var(--display); background:var(--paper); color:var(--ink);
     display:flex; height:100vh; overflow:hidden; -webkit-font-smoothing:antialiased;
 }
@@ -241,11 +446,33 @@ details.jednoduche > summary .sipka svg { width:14px; height:14px; }
 .prepinac::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 3px rgba(0,0,0,.25); }
 .prepinac:checked::after { left:23px; }
 .prepinac:focus-visible { outline:3px solid var(--cyan); outline-offset:2px; }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
 .mini-kroky { margin-top:16px; }
 .mini-krok { display:flex; gap:14px; padding:13px 0; align-items:flex-start; }
 .mini-krok + .mini-krok { border-top:1px dashed var(--line); }
 .mini-krok .mc {
+<<<<<<< HEAD
+    width:27px; height:27px; border-radius:50%; border:2px solid #c8d0dc; color:#8a929e;
+    font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; background:#fff; transition:background .2s, border-color .2s, color .2s; margin-top:1px;
+}
+.mini-krok.hotovo .mc { border-color:var(--ok); background:var(--ok); color:#fff; }
+.mini-krok .mt { flex:1; min-width:0; }
+.mini-krok .mt b { display:block; font-size:13.5px; color:var(--ink); }
+.mini-krok.hotovo .mt b { color:#0e6b39; }
+.mini-krok .mt span { display:block; font-size:12.5px; color:var(--muted); line-height:1.55; margin-top:3px; }
+.mini-krok > button { flex-shrink:0; align-self:center; }
+.b-mini { padding:9px 16px; font-size:13px; border-radius:9px; }
+
+.eyebrow {
+    font-size:11.5px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase;
+    color:var(--red); margin-bottom:8px;
+}
+
+details { margin-top:20px; max-width:640px; }
+details summary { cursor:pointer; font-size:13.5px; font-weight:600; color:var(--blue); }
+=======
     width:27px; height:27px; border-radius:50%; border:2px solid #c8d0dc; color:var(--soft);
     font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center;
     flex-shrink:0; background:#fff; transition:background .2s, border-color .2s, color .2s; margin-top:1px;
@@ -429,10 +656,24 @@ input:focus-visible, textarea:focus-visible { outline:none; }
 .sila.s2 i:nth-child(-n+2) { background:#e0a020; }
 .sila.s3 i:nth-child(-n+3) { background:var(--ok); }
 .sila.s4 i:nth-child(-n+4) { background:var(--ok); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 </style>
 </head>
 <body>
 <aside>
+<<<<<<< HEAD
+    <div class="brand">
+        <img id="aside-logo" alt="">
+        <div>
+            <h1 id="aside-firma">Kiosek</h1>
+            <div class="sub">Průvodce instalací a nastavením</div>
+        </div>
+    </div>
+    <div class="kroky" id="kroky"></div>
+    <div class="pokrok">
+        <small id="pokrok-text">Krok 1</small>
+        <div class="bar"><i id="pokrok-bar"></i></div>
+=======
     <span class="plus dekor"></span>
     <div class="znacka">
         <div class="znacka-ik"><span class="plus"></span></div>
@@ -448,18 +689,28 @@ input:focus-visible, textarea:focus-visible { outline:none; }
         <div class="bar"><i id="pokrok-bar"></i></div>
         <div class="ulozeno" id="ulozeno">Průběh se ukládá automaticky</div>
         <div class="vyrobce">GuestBook od LINTECH</div>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     </div>
 </aside>
 <main>
     <div class="obsah" id="obsah"></div>
+<<<<<<< HEAD
+    <footer>
+        <button class="b-out" id="btn-zpet" onclick="krok(-1)">‹ Zpět</button>
+        <button class="b-blue" id="btn-dal" onclick="krok(1)">Pokračovat ›</button>
+=======
     <footer id="paticka">
         <button class="b-out" id="btn-zpet" onclick="krok(-1)"></button>
         <div class="klavesy" id="klavesy"><span><kbd>Enter</kbd> pokračovat</span><span><kbd>Esc</kbd> zpět</span></div>
         <button class="b-blue" id="btn-dal" onclick="stisknoutDal()"></button>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     </footer>
 </main>
 
 <script>
+<<<<<<< HEAD
+const { ipcRenderer } = require('electron');
+=======
 const { ipcRenderer, clipboard } = require('electron');
 let webUtils = null;
 try { webUtils = require('electron').webUtils || null; } catch (e) {}
@@ -487,11 +738,21 @@ const IK = {
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
     monitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>'
 };
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
 const stav = {
     role: null,
     db: { host: '127.0.0.1', port: 3306, user: 'root', password: '', database: 'evidence_navstev', ok: false },
     sshCil: '', teamsUrl: '',
+<<<<<<< HEAD
+    adminPort: 8889, dbTyp: 'mysql',
+    mssql: { conn: '', tabN: 'TabEnNavstevnici', tabD: 'TabEnDochazka', tabP: 'TabEnPravidla', ok: false },
+    ssh: { klient: false, klic: false, nahrano: false, test: false },
+    tablet: null,
+    wacomKey: '', wacomSecret: '',
+    parovaciKod: '',
+    vzhled: { companyName: '', primarni: '#00205B', akcent: '#EE2737', pozadi: '#f4f6f9', text: '#454142', logo: null, font: null, tabletObrazek: null },
+=======
     adminPort: 8889, apiPort: 3000, dbTyp: 'mysql',
     mssql: { conn: '', tabN: 'TabEnNavstevnici', tabD: 'TabEnDochazka', tabP: 'TabEnPravidla', ok: false },
     ssh: { klient: false, klic: false, nahrano: false, test: false },
@@ -501,18 +762,33 @@ const stav = {
     vzhled: { companyName: '', primarni: '#00205B', akcent: '#EE2737', pozadi: '#F4F6F9', text: '#454142', logo: null, font: null, tabletObrazek: null, zdroj: '' },
     logoNazev: '',
     palety: [],
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     logoNahled: null,
     tabletObrazek: null,
     jazyk: 'cs',
     sprava: true,
     autostart: true,
+<<<<<<< HEAD
+=======
     hesloSpravy: '', hesloExistovalo: false,
     pin: '', puvodniPin: '',
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     hotovo: {}
 };
 let cesty = { serverExistuje: false };
 let aktualni = 0;
 let maxNavstiveny = 0;
+<<<<<<< HEAD
+
+const KROKY = [
+    { id: 'vitejte',   nazev: 'Vítejte' },
+    { id: 'role',      nazev: 'Role zařízení' },
+    { id: 'databaze',  nazev: 'Databáze a hlídání' },
+    { id: 'tablet',    nazev: 'Podpisový tablet' },
+    { id: 'propojeni', nazev: 'Propojení' },
+    { id: 'vzhled',    nazev: 'Firma a vzhled' },
+    { id: 'souhrn',    nazev: 'Dokončení' }
+=======
 let nabidkaPostupu = null;
 let zaneprazdneno = false;
 let dokonceno = null;
@@ -526,10 +802,17 @@ const KROKY = [
     { id: 'vzhled',    nazev: 'Firma a vzhled',        popis: 'Logo, barvy a jazyk' },
     { id: 'pristup',   nazev: 'Přístup a zabezpečení', popis: 'Heslo, PIN a spouštění' },
     { id: 'souhrn',    nazev: 'Souhrn',                popis: 'Kontrola a dokončení' }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 ];
 
 const NAHLED_TEXTY = {
     cs: { sub: 'Vyberte prosím, co vás k nám přivádí.', b1: 'Jsem tu poprvé', s1: 'Krátký formulář, pokyny a podpis.', b2: 'Už jsem u vás byl(a)', s2: 'Jméno a podpis, pár vteřin.', b3: 'Odcházím', s3: 'Odhlaste se před odchodem.', vitejte: 'Vítejte v' },
+<<<<<<< HEAD
+    en: { sub: 'Please choose what brings you to us.', b1: 'First visit', s1: 'Short form, safety rules, signature.', b2: 'I\u2019ve been here before', s2: 'Name and signature, seconds.', b3: 'Leaving', s3: 'Sign out before you leave.', vitejte: 'Welcome to' },
+    de: { sub: 'Bitte wählen Sie, was Sie zu uns führt.', b1: 'Zum ersten Mal hier', s1: 'Kurzes Formular, Hinweise, Unterschrift.', b2: 'Ich war schon hier', s2: 'Name und Unterschrift, Sekunden.', b3: 'Ich gehe', s3: 'Melden Sie sich vor dem Verlassen ab.', vitejte: 'Willkommen bei' }
+};
+
+=======
     en: { sub: 'Please choose what brings you to us.', b1: 'First visit', s1: 'Short form, safety rules, signature.', b2: 'I’ve been here before', s2: 'Name and signature, seconds.', b3: 'Leaving', s3: 'Sign out before you leave.', vitejte: 'Welcome to' },
     de: { sub: 'Bitte wählen Sie, was Sie zu uns führt.', b1: 'Zum ersten Mal hier', s1: 'Kurzes Formular, Hinweise, Unterschrift.', b2: 'Ich war schon hier', s2: 'Name und Unterschrift, Sekunden.', b3: 'Ich gehe', s3: 'Melden Sie sich vor dem Verlassen ab.', vitejte: 'Willkommen bei' }
 };
@@ -851,6 +1134,7 @@ function vykresli() {
     if (PO[id]) PO[id]();
 }
 
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 function svgOboji() { return `
 <svg viewBox="0 0 120 64" width="110" height="60" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect x="4" y="6" width="62" height="40" rx="5" fill="#eef2f8" stroke="#00205B" stroke-width="2.5"/>
@@ -868,10 +1152,17 @@ function svgOboji() { return `
 function svgKiosek() { return `
 <svg viewBox="0 0 120 64" width="110" height="60" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect x="30" y="4" width="60" height="42" rx="5" fill="#eef2f8" stroke="#00205B" stroke-width="2.5"/>
+<<<<<<< HEAD
+  <text x="60" y="22" text-anchor="middle" font-family="Segoe UI" font-size="9" font-weight="700" fill="#00205B">Vítejte</text>
+  <rect x="38" y="28" width="13" height="10" rx="2" fill="#00205B" opacity=".18"/>
+  <rect x="53.5" y="28" width="13" height="10" rx="2" fill="#00205B" opacity=".18"/>
+  <rect x="69" y="28" width="13" height="10" rx="2" fill="#EE2737" opacity=".8"/>
+=======
   <rect x="44" y="13" width="32" height="5" rx="2.5" fill="#00205B"/>
   <rect x="38" y="25" width="13" height="12" rx="2" fill="#00205B" opacity=".18"/>
   <rect x="53.5" y="25" width="13" height="12" rx="2" fill="#00205B" opacity=".18"/>
   <rect x="69" y="25" width="13" height="12" rx="2" fill="#EE2737" opacity=".8"/>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
   <rect x="55" y="46" width="10" height="8" fill="#00205B"/>
   <rect x="42" y="54" width="36" height="5" rx="2.5" fill="#c8d0dc"/>
 </svg>`; }
@@ -887,6 +1178,210 @@ function svgServer() { return `
   <rect x="54" y="30" width="24" height="5" rx="2.5" fill="#c8d0dc"/>
   <rect x="54" y="50" width="24" height="5" rx="2.5" fill="#c8d0dc"/>
 </svg>`; }
+<<<<<<< HEAD
+
+function preskocit(id) {
+    if (id === 'databaze' && stav.role === 'kiosek') return true;
+    if (id === 'propojeni' && stav.role === 'oboji') return true;
+    if (id === 'tablet' && stav.role === 'server') return true;
+    if (id === 'vzhled' && stav.role === 'server') return true;
+    return false;
+}
+
+function vykresliKroky() {
+    document.getElementById('kroky').innerHTML = KROKY.map((k, i) => {
+        const klik = i !== aktualni && i <= maxNavstiveny && !preskocit(k.id);
+        const tridy = ['krok-pill', i === aktualni ? 'aktivni' : '', i < aktualni ? 'hotovo' : '', klik ? 'klik' : ''].join(' ');
+        const znak = i < aktualni ? '✓' : (i + 1);
+        return `<div class="${tridy}" ${klik ? `onclick="skocNaKrok(${i})"` : ''} title="${klik ? 'Vrátit se na tento krok' : ''}"><i>${znak}</i>${k.nazev}</div>`;
+    }).join('');
+    const procent = Math.round(aktualni / (KROKY.length - 1) * 100);
+    document.getElementById('pokrok-bar').style.width = procent + '%';
+    document.getElementById('pokrok-text').innerText = `Krok ${aktualni + 1} z ${KROKY.length}`;
+}
+
+function skocNaKrok(i) {
+    if (i > maxNavstiveny || preskocit(KROKY[i].id)) return;
+    if (KROKY[aktualni].id === 'tablet') ukliditPadDemo();
+    ulozPoleBezValidace();
+    aktualni = i;
+    vykresli();
+}
+
+async function krok(smer) {
+    if (smer > 0 && !(await opustitKrok())) return;
+    if (smer < 0) ulozPoleBezValidace();
+    if (KROKY[aktualni].id === 'tablet') ukliditPadDemo();
+    let n = aktualni + smer;
+    while (n > 0 && n < KROKY.length && preskocit(KROKY[n].id)) n += smer;
+    aktualni = Math.min(Math.max(n, 0), KROKY.length - 1);
+    maxNavstiveny = Math.max(maxNavstiveny, aktualni);
+    vykresli();
+}
+
+function ulozPoleBezValidace() {
+    const g = id => document.getElementById(id);
+    if (g('db-host')) {
+        stav.db.host = g('db-host').value.trim();
+        stav.db.port = Number(g('db-port').value.trim()) || 3306;
+        stav.db.user = g('db-user').value.trim();
+        stav.db.password = g('db-pass').value;
+        stav.db.database = g('db-name').value.trim();
+    }
+    if (g('teams-url')) stav.teamsUrl = g('teams-url').value.trim();
+    if (g('ms-conn')) {
+        stav.mssql.conn = g('ms-conn').value.trim();
+        stav.mssql.tabN = g('ms-tab-n').value.trim() || 'TabEnNavstevnici';
+        stav.mssql.tabD = g('ms-tab-d').value.trim() || 'TabEnDochazka';
+        stav.mssql.tabP = g('ms-tab-p').value.trim() || 'TabEnPravidla';
+    }
+    if (g('admin-port')) stav.adminPort = Number(g('admin-port').value) || 8889;
+    if (g('ssh-cil')) stav.sshCil = g('ssh-cil').value.trim();
+    if (g('wl-key')) { stav.wacomKey = g('wl-key').value.trim(); stav.wacomSecret = g('wl-secret').value.trim(); }
+    if (g('parovaci-kod')) stav.parovaciKod = g('parovaci-kod').value;
+    if (g('firma-nazev')) {
+        stav.vzhled.companyName = g('firma-nazev').value.trim();
+        stav.vzhled.primarni = g('barva-primarni').value;
+        stav.vzhled.akcent = g('barva-akcent').value;
+        stav.vzhled.pozadi = g('barva-pozadi').value;
+        stav.vzhled.font = g('font-nazev').value.trim() || null;
+        stav.vzhled.zdroj = g('web-url').value.trim();
+        stav.sprava = g('prep-sprava').checked;
+        stav.autostart = g('prep-autostart').checked;
+    }
+}
+
+function vykresli() {
+    vykresliKroky();
+    document.getElementById('btn-zpet').style.visibility = aktualni === 0 ? 'hidden' : 'visible';
+    document.getElementById('btn-dal').innerText = aktualni === KROKY.length - 1 ? 'Dokončit a spustit' : 'Pokračovat ›';
+    document.getElementById('btn-dal').disabled = false;
+    const o = document.getElementById('obsah');
+    const id = KROKY[aktualni].id;
+    setTimeout(() => {
+        const h = o.querySelector('h2');
+        if (h && !o.querySelector('.eyebrow')) {
+            const viditelne = KROKY.filter(k => !preskocit(k.id));
+            const poradi = viditelne.findIndex(k => k.id === id) + 1;
+            h.insertAdjacentHTML('beforebegin', `<div class="eyebrow">Krok ${poradi} z ${viditelne.length}</div>`);
+        }
+    }, 0);
+
+    if (id === 'vitejte') o.innerHTML = `
+        <h2>Vítejte v instalaci</h2>
+        <p class="pod">Za pár kroků nastavíme celý systém evidence návštěv – databázi, podpisový tablet, propojení zařízení, vzhled i hlášení o provozu. Průvodce proběhne jen jednou – po dokončení se otevře GuestBook a všechno běžné pak doladíte v Nastavení (ikona u hodin).</p>
+        <div class="volby" style="max-width:760px;">
+            <div class="volba" style="cursor:default;"><div class="obr">${svgOboji()}</div><b>Instalace za pár minut</b><span>Průvodce založí databázi, spáruje zařízení a spustí systém.</span></div>
+            <div class="volba" style="cursor:default;"><div class="obr">${svgTabletMini()}</div><b>Podpisy na tabletu</b><span>Wacom STU se najde automaticky, podpis jde i prstem či myší.</span></div>
+            <div class="volba" style="cursor:default;"><div class="obr">${svgPaletaMini()}</div><b>Vzhled vaší firmy</b><span>Z webu firmy stáhneme logo a navrhneme barvy obrazovky.</span></div>
+        </div>
+        <div class="stav info" style="display:block; margin-top:22px;">Na tomto počítači ${cesty.serverExistuje ? 'je k dispozici i serverová část – lze ho použít jako hlavní zařízení.' : 'není serverová část – zařízení půjde připojit k serveru jinde v síti.'}</div>
+
+        <div class="blok" style="margin-top:22px;">
+            <div class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+                <div><b>Webová správa</b><small>Adresa se pravidelně mění (jako phpMyAdmin) a hlásí do konzole serveru. Port jde kdykoli změnit i později v Nastavení.</small></div>
+            </div>
+            <div class="blok-telo">
+                <div class="pole-mriz">
+                    <div><label>Port webové správy</label><input type="text" id="admin-port" value="${stav.adminPort}"></div>
+                </div>
+            </div>
+        </div>`;
+
+    if (id === 'role') o.innerHTML = `
+        <h2>K čemu bude tohle zařízení sloužit?</h2>
+        <p class="pod">Podle toho průvodce nastaví, co se tu spustí. Volbu jde kdykoli změnit novým spuštěním průvodce.</p>
+        <div class="volby">
+            <div class="volba ${stav.role === 'oboji' ? 'vybrano' : ''} ${cesty.serverExistuje ? '' : 'mimo'}" onclick="stav.role='oboji';vykresli()">
+                <div class="obr">${svgOboji()}</div><b>Kiosek + server</b><span>Vše na jednom počítači. Nejjednodušší varianta pro jednu recepci.</span></div>
+            <div class="volba ${stav.role === 'kiosek' ? 'vybrano' : ''}" onclick="stav.role='kiosek';vykresli()">
+                <div class="obr">${svgKiosek()}</div><b>Jen kiosek</b><span>Tady poběží obrazovka pro návštěvy, server je na jiném stroji.</span></div>
+            <div class="volba ${stav.role === 'server' ? 'vybrano' : ''} ${cesty.serverExistuje ? '' : 'mimo'}" onclick="stav.role='server';vykresli()">
+                <div class="obr">${svgServer()}</div><b>Jen server</b><span>Tady poběží databáze, správa a úložiště podpisů.</span></div>
+        </div>`;
+
+    if (id === 'databaze' && stav.dbTyp === 'mssql') { o.innerHTML = `
+        <h2>Databáze a hlídání provozu</h2>
+        <p class="pod">Návštěvy, podpisy i docházka se ukládají do databáze. Vyberte, jakou používáte.</p>
+        <div class="volby" style="margin-bottom:18px;">
+            <div class="volba ${stav.dbTyp !== 'mssql' ? 'vybrano' : ''}" onclick="stav.dbTyp='mysql';vykresli()"><b>MySQL / MariaDB</b><span>Průvodce ji umí stáhnout, nainstalovat a připravit sám.</span></div>
+            <div class="volba ${stav.dbTyp === 'mssql' ? 'vybrano' : ''}" onclick="stav.dbTyp='mssql';vykresli()"><b>Microsoft SQL Server</b><span>Připojení k existující databázi – do jejího obsahu ani schématu se nezasahuje.</span></div>
+        </div>
+        <div class="blok">
+            <div class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+                <div><b>Připojení k SQL Serveru</b><small>Existující databáze s připravenými tabulkami (např. Hel_MJ_Test). Průvodce ani aplikace v ní nic nezakládají ani nemění – jen čtou a zapisují záznamy.</small></div>
+                <span class="stitek">Existující</span>
+            </div>
+            <div class="blok-telo">
+                <div class="pole-mriz">
+                    <div class="cely"><label>Connection string</label><input type="text" id="ms-conn" placeholder="Data Source=LIN-SQL1;Initial Catalog=Hel_MJ_Test;User ID=…;Password=…;Encrypt=True;Trust Server Certificate=True" value="${stav.mssql.conn.replace(/"/g, '&quot;')}"></div>
+                    <div><label>Tabulka návštěvníků</label><input type="text" id="ms-tab-n" value="${stav.mssql.tabN}"></div>
+                    <div><label>Tabulka docházky</label><input type="text" id="ms-tab-d" value="${stav.mssql.tabD}"></div>
+                    <div class="cely"><label>Tabulka pravidel</label><input type="text" id="ms-tab-p" value="${stav.mssql.tabP}"></div>
+                </div>
+                <div style="margin-top:16px;">
+                    <button class="b-blue" onclick="msTest()">Otestovat připojení</button>
+                </div>
+                <div class="stav ${stav.mssql.ok ? 'ok' : ''}" id="ms-stav" ${stav.mssql.ok ? 'style="display:block;"' : ''}>${stav.mssql.ok ? 'Připojení je ověřené.' : ''}</div>
+            </div>
+        </div>`; return; }
+
+    if (id === 'databaze') o.innerHTML = `
+        <h2>Databáze a hlídání provozu</h2>
+        <p class="pod">Návštěvy, podpisy i docházka se ukládají do databáze. Vyberte, jakou používáte.</p>
+        <div class="volby" style="margin-bottom:18px;">
+            <div class="volba ${stav.dbTyp !== 'mssql' ? 'vybrano' : ''}" onclick="stav.dbTyp='mysql';vykresli()"><b>MySQL / MariaDB</b><span>Průvodce ji umí stáhnout, nainstalovat a připravit sám.</span></div>
+            <div class="volba ${stav.dbTyp === 'mssql' ? 'vybrano' : ''}" onclick="stav.dbTyp='mssql';vykresli()"><b>Microsoft SQL Server</b><span>Připojení k existující databázi – do jejího obsahu ani schématu se nezasahuje.</span></div>
+        </div>
+
+        <div class="blok">
+            <div class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+                <div><b>Nainstalovat databázi automaticky</b><small>Nejjednodušší cesta – o nic dalšího se nestaráte</small></div>
+                <span class="stitek modry">Doporučeno</span>
+            </div>
+            <div class="blok-telo">
+                <span style="font-size:13px; color:var(--muted); line-height:1.55; display:block;">Stáhne se MariaDB (na Windows asi 90 MB, na Linuxu asi 350 MB), založí se účet i databáze a všechno pak poběží spolu s aplikací.</span>
+                <div style="margin-top:14px;"><button class="b-blue" id="btn-db-auto" onclick="dbInstaluj()">Stáhnout a připravit databázi</button></div>
+                <div class="stav" id="db-auto-stav"></div>
+            </div>
+        </div>
+
+        <details class="blok" ${(stav.db.ok || stav.db.password || stav.db.host !== '127.0.0.1') ? 'open' : ''}>
+            <summary class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3"/><path d="M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0Z"/><path d="M12 17v4"/></svg></div>
+                <div><b>Připojit existující databázi</b><small>Už máte MySQL nebo MariaDB, třeba z XAMPP</small></div>
+                <span class="sipecka">▶</span>
+            </summary>
+            <div class="blok-telo">
+                <div class="pole-mriz">
+                    <div><label>Adresa serveru</label><input type="text" id="db-host" value="${stav.db.host}"></div>
+                    <div><label>Port</label><input type="text" id="db-port" value="${stav.db.port || 3306}"></div>
+                    <div><label>Uživatel</label><input type="text" id="db-user" value="${stav.db.user}"></div>
+                    <div><label>Heslo</label><input type="password" id="db-pass" value="${stav.db.password}"></div>
+                    <div class="cely"><label>Název databáze</label><input type="text" id="db-name" value="${stav.db.database}"></div>
+                </div>
+                <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="b-out" onclick="dbTest()">Otestovat připojení</button>
+                    <button class="b-blue" onclick="dbZaloz()">Založit / připojit databázi</button>
+                </div>
+                <div class="stav" id="db-stav"></div>
+            </div>
+        </details>
+
+        <div class="blok">
+            <div class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+                <div><b>Hlášení o provozu (Microsoft Teams)</b><small>Výpadky databáze či tabletu a nové adresy správy. Hlášení se vždy vypisují i do terminálu serveru; Teams kanál je navíc <span class="napoveda-odkaz" onclick="ukazNapovedu('teams')">?</span></small></div>
+                <span class="stitek">Volitelné</span>
+            </div>
+            <div class="blok-telo">
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="text" id="teams-url" placeholder="https://….logic.azure.com/workflows/… (webhook z Teams Workflows)" style="flex:1; min-width:260px; max-width:none;" value="${stav.teamsUrl}">
+                    <button class="b-out" onclick="teamsTest()">Poslat zkušební zprávu</button>
+=======
 function svgTabletMini() { return `<svg viewBox="0 0 120 64" width="110" height="60" xmlns="http://www.w3.org/2000/svg"><rect x="18" y="10" width="72" height="44" rx="7" fill="#1c2733"/><rect x="25" y="17" width="58" height="30" rx="4" fill="#e9eef5"/><path d="M32 38 C 42 24, 52 44, 62 32 S 74 30, 78 36" stroke="#00205B" stroke-width="2.5" fill="none" stroke-linecap="round"/><g transform="rotate(30 102 26)"><rect x="98" y="8" width="7" height="30" rx="3.5" fill="#00205B"/><polygon points="98,38 105,38 101.5,46" fill="#EE2737"/></g></svg>`; }
 function svgPaletaMini() { return `<svg viewBox="0 0 120 64" width="110" height="60" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="32" r="22" fill="#fff" stroke="#00205B" stroke-width="2.5"/><circle cx="33" cy="24" r="4.5" fill="#00205B"/><circle cx="47" cy="22" r="4.5" fill="#EE2737"/><circle cx="52" cy="35" r="4.5" fill="#67D2DF"/><circle cx="34" cy="41" r="4.5" fill="#f2b824"/><rect x="72" y="14" width="36" height="36" rx="6" fill="#eef2f8" stroke="#00205B" stroke-width="2.5"/><rect x="79" y="22" width="22" height="5" rx="2.5" fill="#00205B"/><rect x="79" y="30" width="22" height="5" rx="2.5" fill="#EE2737"/><rect x="79" y="38" width="14" height="5" rx="2.5" fill="#f2b824"/></svg>`; }
 function svgMssql() { return `<svg viewBox="0 0 120 64" width="110" height="60" xmlns="http://www.w3.org/2000/svg" fill="none"><ellipse cx="46" cy="14" rx="22" ry="7" fill="#eef2f8" stroke="#00205B" stroke-width="2.5"/><path d="M24 14v32c0 3.9 9.8 7 22 7s22-3.1 22-7V14" stroke="#00205B" stroke-width="2.5"/><path d="M24 30c0 3.9 9.8 7 22 7s22-3.1 22-7" stroke="#00205B" stroke-width="2.5"/><path d="M78 32h18" stroke="#EE2737" stroke-width="2.5" stroke-dasharray="4 3"/><rect x="96" y="22" width="18" height="20" rx="4" fill="#fff" stroke="#00205B" stroke-width="2.5"/></svg>`; }
@@ -1029,10 +1524,130 @@ OBSAH.databaze = () => {
                 <div class="vstup-radek">
                     <input type="text" id="teams-url" spellcheck="false" placeholder="https://…logic.azure.com/workflows/…" value="${esc(stav.teamsUrl)}">
                     <button class="b-out" id="btn-teams" onclick="teamsTest()">Poslat zkušební zprávu</button>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                 </div>
                 <div class="stav" id="teams-stav"></div>
             </div>
         </div>`;
+<<<<<<< HEAD
+
+    if (id === 'tablet') {
+        o.innerHTML = `
+        <h2>Podpisový tablet</h2>
+        <p class="pod">Připojte Wacom STU do USB. Níže vidíte přesně to, co se ukáže na displeji tabletu – výchozí je logo firmy, ale můžete vybrat vlastní obrázek. Tenhle krok jde přeskočit – návštěvy se pak podepisují prstem nebo myší.</p>
+        <div style="display:flex; gap:38px; align-items:flex-start; flex-wrap:wrap;">
+            <div>
+                <label style="margin-top:0;">Náhled displeje tabletu <span class="tip">(320 × 200, černobílý)</span></label>
+                <canvas id="pad-canvas" width="320" height="200" style="width:320px; height:200px; border-radius:12px; border:8px solid #1c2733; background:#fff; box-shadow:0 14px 34px rgba(0,0,0,.22); display:block;"></canvas>
+                <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                    <button class="b-out" style="padding:9px 14px; font-size:13.5px;" onclick="vyberPadObrazek()">Vybrat obrázek…</button>
+                    <button class="b-out" style="padding:9px 14px; font-size:13.5px;" onclick="zrusPadObrazek()" ${stav.tabletObrazek ? '' : 'disabled'}>Použít logo firmy</button>
+                </div>
+                <div id="pad-obrazek-info" style="font-size:12.5px; color:var(--muted); margin-top:8px; max-width:320px;">${stav.tabletObrazek ? 'Vlastní obrázek: ' + (stav.tabletObrazek.nazev || '') : 'Na displeji se použije logo firmy z kroku Vzhled.'}</div>
+            </div>
+            <div style="flex:1; min-width:300px;">
+                <button class="b-blue" onclick="najdiTablet()">Vyhledat tablet</button>
+                <button class="b-out" style="margin-left:8px;" onclick="padUkazka()">Zobrazit na tabletu a vyzkoušet pero</button>
+                <div class="stav ${stav.tablet ? 'ok' : ''}" id="tablet-stav" ${stav.tablet ? 'style="display:block;"' : ''}>${stav.tablet ? 'Nalezen: ' + stav.tablet : ''}</div>
+                <div class="stav" id="pad-stav"></div>
+                <details ${stav.wacomKey ? 'open' : ''}>
+                    <summary>Licence Wacom (jen pro forenzní podpisy FSS)</summary>
+                    <label>Licence Key</label><input type="text" id="wl-key" value="${stav.wacomKey}">
+                    <label>Licence Secret</label><input type="text" id="wl-secret" value="${stav.wacomSecret}">
+                </details>
+            </div>
+        </div>`;
+        obnovPadNahled();
+    }
+
+    if (id === 'propojeni') {
+        if (stav.role === 'server') o.innerHTML = `
+            <h2>Propojení s kioskem</h2>
+            <p class="pod">Tenhle kód zadáte v průvodci na kiosku – přenese adresu serveru i přístupový klíč. Nikomu dalšímu ho neposílejte.</p>
+            <button class="b-blue" onclick="vytvorKod()">Vytvořit párovací kód</button>
+            <div id="kod-vystup"></div>
+
+            <details class="blok" style="margin-top:26px;">
+                <summary class="blok-hlava">
+                    <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></div>
+                    <div><b>Ruční připojení</b><small>Adresa a API klíč pro zadání na kiosku bez kódu</small></div>
+                    <span class="sipecka">▶</span>
+                </summary>
+                <div class="blok-telo" id="rucni-udaje">
+                    <span style="font-size:13px; color:var(--muted);">Načítám…</span>
+                </div>
+            </details>
+
+            <details class="blok" style="margin-top:26px;">
+                <summary class="blok-hlava">
+                    <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l4 3-4 3"/><path d="M12 15h6"/></svg></div>
+                    <div><b>Přístup z kiosku terminálem (SSH)</b><small>Aby se šlo z kiosku dostat na tenhle server</small></div>
+                    <span class="stitek">Volitelné</span>
+                    <span class="sipecka">▶</span>
+                </summary>
+                <div class="blok-telo">
+                    <span style="font-size:13px; color:var(--muted); line-height:1.55; display:block;">Kiosek se umí na tenhle počítač připojit terminálem – potřebuje k tomu tady běžící SSH server. Nejdřív se ověří, jestli už běží; když ne, dá se jedním tlačítkem zapnout.</span>
+                    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="b-out" onclick="sshServerOver()">Ověřit SSH server</button>
+                        <button class="b-blue" id="btn-sshd" onclick="sshServerZapni()" style="display:none;">Zapnout SSH server</button>
+                    </div>
+                    <div class="stav" id="sshd-stav"></div>
+                </div>
+            </details>`;
+        else o.innerHTML = `
+            <h2>Připojení k serveru</h2>
+            <p class="pod">Vložte párovací kód vytvořený na serveru, nebo vyplňte údaje ručně.</p>
+            <div class="par-karta">
+                <div class="par-ik"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></div>
+                <div style="flex:1; min-width:0;">
+                    <b style="color:var(--blue);">Párovací kód</b>
+                    <p class="pod" style="margin:2px 0 10px;">Najdete ho v průvodci na serveru v kroku Propojení.</p>
+                    <textarea id="parovaci-kod" class="par-pole" placeholder="Sem vložte kód ze serveru…" oninput="parKodZmenen()">${stav.parovaciKod}</textarea>
+                    <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="b-out" onclick="vlozKodZeSchranky()">Vložit ze schránky</button>
+                        <button class="b-blue" id="btn-pouzit-kod" onclick="pouzijKod()" ${stav.parovaciKod ? '' : 'disabled'}>Připojit</button>
+                    </div>
+                </div>
+            </div>
+            <div class="stav ${stav.hotovo.parovani ? 'ok' : ''}" id="par-stav" ${stav.hotovo.parovani ? 'style="display:block;"' : ''}>${stav.hotovo.parovani ? 'Spárováno se serverem ' + stav.hotovo.parovani + '.' : ''}</div>
+            <p class="pod" style="margin-top:26px;">Ruční nastavení (když kód nemáte):</p>
+            <label>IP adresa serveru</label><input type="text" id="rucni-host" placeholder="192.168.0.10">
+            <label>API klíč serveru <span class="napoveda-odkaz" onclick="ukazNapovedu('apiklic')">?</span></label><input type="text" id="rucni-klic" placeholder="klíč vypsaný na serveru">
+
+        <details class="blok" ${stav.sshCil ? 'open' : ''}>
+            <summary class="blok-hlava">
+                <div class="blok-ik"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l4 3-4 3"/><path d="M12 15h6"/></svg></div>
+                <div><b>Vzdálený přístup na server</b><small>Terminálem přímo na počítač, kde běží server (Raspberry Pi, Linux)</small></div>
+                <span class="stitek">Volitelné</span>
+                <span class="sipecka">▶</span>
+            </summary>
+            <div class="blok-telo">
+                <span style="font-size:13px; color:var(--muted); line-height:1.55; display:block;">Umožní se z GuestBooku dostat na server terminálem. Když všechno běží na tomhle počítači, nechte zavřené a pokračujte dál.</span>
+
+                <label style="margin-top:14px;">Adresa serveru <span class="tip">– účet a adresa, na jiném portu např. <code>pi@192.168.0.50:2222</code></span></label>
+                <input type="text" id="ssh-cil" placeholder="pi@192.168.0.50" value="${stav.sshCil || ''}" oninput="sshUlozCil(this.value)" style="max-width:none;">
+
+                <div class="mini-kroky">
+                    <div class="mini-krok ${stav.ssh.klient ? 'hotovo' : ''}" id="ssh-k1">
+                        <span class="mc">${stav.ssh.klient ? '✓' : '1'}</span>
+                        <div class="mt"><b>Připravit SSH klienta</b><span>Zkontroluje se, jestli je ve Windows, a případně se zapne.</span></div>
+                        <button class="b-out b-mini" onclick="sshInstalujKlienta()">Zkontrolovat</button>
+                    </div>
+                    <div class="mini-krok ${stav.ssh.klic ? 'hotovo' : ''}" id="ssh-k2">
+                        <span class="mc">${stav.ssh.klic ? '✓' : '2'}</span>
+                        <div class="mt"><b>Vytvořit přihlašovací klíč</b><span>Vygeneruje se jednou a uloží jen na tomhle počítači.</span></div>
+                        <button class="b-out b-mini" onclick="sshVytvorKlic()">Vytvořit</button>
+                    </div>
+                    <div class="mini-krok ${stav.ssh.nahrano ? 'hotovo' : ''}" id="ssh-k3">
+                        <span class="mc">${stav.ssh.nahrano ? '✓' : '3'}</span>
+                        <div class="mt"><b>Nahrát klíč na server</b><span>Otevře se terminál a jednou v něm zadáte heslo účtu na serveru – to běžné, kterým se tam přihlašujete. Nikam se neukládá; od té chvíle se GuestBook připojuje klíčem, bez hesla.</span></div>
+                        <button class="b-blue b-mini" onclick="sshNahrajKlic()">Nahrát</button>
+                    </div>
+                    <div class="mini-krok ${stav.ssh.test ? 'hotovo' : ''}" id="ssh-k4">
+                        <span class="mc">${stav.ssh.test ? '✓' : '4'}</span>
+                        <div class="mt"><b>Vyzkoušet připojení</b><span>Ověří, že se server ozve a klíč funguje.</span></div>
+                        <button class="b-out b-mini" onclick="sshOtestuj()">Otestovat</button>
+=======
 };
 
 function zmenDbTyp(t) {
@@ -1196,11 +1811,145 @@ OBSAH.propojeni = () => {
                         <span class="mc">${stav.ssh.test ? IK.fajfka : '4'}</span>
                         <div class="mt"><b>Vyzkoušet připojení</b><span>Ověří, že server odpovídá a klíč funguje.</span></div>
                         <button class="b-out b-mini" onclick="sshOtestuj(this)">Otestovat</button>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                     </div>
                 </div>
                 <div class="stav" id="ssh-stav"></div>
             </div>
         </details>`;
+<<<<<<< HEAD
+    }
+
+    if (id === 'vzhled') o.innerHTML = `
+        <h2>Firma a vzhled</h2>
+        <p class="pod">Zadejte firmu a její web. Z webu se stáhne logo a připraví se návrhy firemních barev. Vše jde doladit ručně – náhled dole ukazuje, jak bude kiosek vypadat.</p>
+
+        <label style="margin-top:18px;">Název firmy</label>
+        <input type="text" id="firma-nazev" placeholder="Např. LINTECH" value="${stav.vzhled.companyName || ''}" oninput="firmaZmenena(this.value)">
+
+        <label style="margin-top:16px;">Web firmy</label>
+        <div style="display:flex; gap:10px; max-width:600px;">
+            <input type="text" id="web-url" placeholder="www.firma.cz" style="flex:1;" value="${stav.vzhled.zdroj || ''}">
+            <button class="b-blue" onclick="vzhledZWebu()">Vygenerovat vzhled</button>
+        </div>
+        <div class="stav" id="vzhled-stav"></div>
+
+        <div class="barvy" style="align-items:flex-start;">
+            <div style="flex:1; min-width:300px; max-width:560px;">
+                <label style="margin-top:16px;">Motiv kiosku <span class="tip">– kliknutím vyberte, náhled dole se hned přebarví</span></label>
+                <div class="palety" id="palety"></div>
+                <details style="margin-top:12px;">
+                    <summary>Doladit ručně (pro zkušenější)</summary>
+                    <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-top:8px;">
+                        <div><label>Hlavní barva</label><input type="color" id="barva-primarni" value="${stav.vzhled.primarni}" oninput="barvaZmenena()"></div>
+                        <div><label>Akcent</label><input type="color" id="barva-akcent" value="${stav.vzhled.akcent}" oninput="barvaZmenena()"></div>
+                        <div><label>Pozadí</label><input type="color" id="barva-pozadi" value="${stav.vzhled.pozadi || '#f4f6f9'}" oninput="barvaZmenena()"></div>
+                        <div><label>Písmo <span class="tip">(Google Fonts)</span></label><input type="text" id="font-nazev" value="${stav.vzhled.font || ''}" placeholder="Standardní" style="max-width:180px; padding:10px 12px;" oninput="fontZmeneno(this.value)"></div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <label style="margin-top:20px;">Logo</label>
+        <div class="logo-radek">
+            <div class="logo-box" id="logo-box">${stav.logoNahled ? `<img src="${stav.logoNahled}" alt="logo">` : '<small>zatím výchozí</small>'}</div>
+            <div>
+                <button class="b-out" onclick="vyberLogo()">Vybrat logo ze souboru…</button>
+                <div id="logo-info" style="font-size:12.5px; color:var(--muted); margin-top:8px; max-width:360px; word-break:break-all;">${stav.vzhled.logo ? popisLoga(stav.vzhled.logo) : 'PNG, JPG, SVG nebo WebP. Logo z webu se doplní automaticky.'}</div>
+            </div>
+        </div>
+
+        <label style="margin-top:24px;">Výchozí jazyk obrazovky <span class="tip">– návštěvník si na kiosku může kdykoli přepnout kterýkoli ze tří jazyků</span></label>
+        <div class="volby jazyk-volby" style="grid-template-columns:repeat(3,minmax(0,1fr)); max-width:520px;">
+            <div class="volba ${stav.jazyk === 'cs' ? 'vybrano' : ''}" onclick="vyberJazyk('cs')"><span class="vlajka">🇨🇿</span><b>Čeština</b></div>
+            <div class="volba ${stav.jazyk === 'en' ? 'vybrano' : ''}" onclick="vyberJazyk('en')"><span class="vlajka">🇬🇧</span><b>English</b></div>
+            <div class="volba ${stav.jazyk === 'de' ? 'vybrano' : ''}" onclick="vyberJazyk('de')"><span class="vlajka">🇩🇪</span><b>Deutsch</b></div>
+        </div>
+
+        <div class="nahled-wrap">
+            <label>Náhled kiosku</label>
+            ${kioskNahledHtml()}
+        </div>
+
+        <label class="prepinac" style="margin-top:26px;"><input type="checkbox" id="prep-sprava" ${stav.sprava ? 'checked' : ''}> Webová správa zapnutá (přístup z telefonu a dalších zařízení)</label><br>
+        <label class="prepinac"><input type="checkbox" id="prep-autostart" ${stav.autostart ? 'checked' : ''}> Spouštět aplikaci po startu počítače</label>`;
+
+    if (id === 'souhrn') {
+        const radky = [];
+        radky.push(['Firma', stav.vzhled.companyName || '(nevyplněno)']);
+        radky.push(['Výchozí jazyk', { cs: 'Čeština', en: 'English', de: 'Deutsch' }[stav.jazyk] + ' (přepínání CZ/EN/DE na obrazovce)']);
+        radky.push(['Role zařízení', { oboji: 'Kiosek + server', kiosek: 'Jen kiosek', server: 'Jen server' }[stav.role] || '–']);
+        if (stav.role !== 'kiosek') {
+            radky.push(['Databáze', stav.dbTyp === 'mssql' ? ('Microsoft SQL Server (existující, beze změn' + (stav.mssql.ok ? ', připojení ověřeno' : '') + ')') : (stav.db.ok ? `${stav.db.database} @ ${stav.db.host}` : 'nepřipraveno')]);
+            radky.push(['Hlášení o provozu', stav.teamsUrl ? 'terminál + Teams kanál' : 'jen terminál serveru']);
+        }
+        if (stav.role !== 'server') radky.push(['Tablet', stav.tablet || 'bez tabletu (podpis prstem/myší)']);
+        if (stav.role !== 'server') radky.push(['Displej tabletu', stav.tabletObrazek ? 'vlastní obrázek' : 'logo firmy']);
+        if (stav.role === 'kiosek') radky.push(['Server', stav.hotovo.parovani || 'nenastaveno']);
+        radky.push(['Barvy', `${stav.vzhled.primarni} / ${stav.vzhled.akcent}${stav.vzhled.logo ? ' + vlastní logo' : ''}`]);
+        radky.push(['Písmo', stav.vzhled.font || 'Segoe UI (výchozí)']);
+        radky.push(['Webová správa', stav.sprava ? ('zapnutá, port ' + stav.adminPort) : 'vypnutá']);
+        radky.push(['Autostart', stav.autostart ? 'ano' : 'ne']);
+        o.innerHTML = `
+            <h2>Souhrn</h2>
+            <p class="pod">Zkontrolujte nastavení – na kterýkoli krok se vrátíte kliknutím v menu vlevo. Dokončením se zapíše konfigurace a systém se spustí. Vzhled, texty a tablet pak doladíte kdykoli v <b>Nastavení</b> (ikona u hodin).</p>
+            <div style="display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start;">
+                <ul class="souhrn" style="flex:1; min-width:320px;">${radky.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('')}</ul>
+                <div style="flex:1; min-width:340px; max-width:460px;">${kioskNahledHtml()}</div>
+            </div>
+            <div class="stav" id="fin-stav"></div>
+            <div id="fin-extra"></div>`;
+        obnovNahled();
+    }
+
+    if (id === 'vzhled') { vykresliPalety(); obnovNahled(); }
+    if (id === 'propojeni' && stav.role === 'server') nactiRucniUdaje();
+}
+
+async function nactiRucniUdaje() {
+    const cil = document.getElementById('rucni-udaje');
+    if (!cil) return;
+    try {
+        const kod = await ipcRenderer.invoke('parovani-vytvor');
+        if (!kod) { cil.innerHTML = '<div class="stav chyba" style="display:block;">Server ještě nemá API klíč – vraťte se o krok zpět a dokončete databázi.</div>'; return; }
+        const u = JSON.parse(atob(kod));
+        cil.innerHTML = `
+            <span style="font-size:13px; color:var(--muted); line-height:1.55; display:block;">Tyhle dvě hodnoty zadáte na kiosku do polí „IP adresa serveru" a „API klíč serveru".</span>
+            <label style="margin-top:12px;">Adresa serveru</label>
+            <code class="kod" style="font-size:15px; padding:11px 14px;">${u.host}${u.port && u.port !== 3000 ? ':' + u.port : ''}</code>
+            <label style="margin-top:12px;">API klíč</label>
+            <code class="kod">${u.apiKey}</code>`;
+    } catch (e) {
+        cil.innerHTML = '<div class="stav chyba" style="display:block;">Údaje se nepodařilo načíst: ' + e.message + '</div>';
+    }
+}
+
+function svgTabletMini() { return `<svg viewBox="0 0 120 64" width="110" height="60" xmlns="http://www.w3.org/2000/svg"><rect x="18" y="10" width="72" height="44" rx="7" fill="#1c2733"/><rect x="25" y="17" width="58" height="30" rx="4" fill="#e9eef5"/><path d="M32 38 C 42 24, 52 44, 62 32 S 74 30, 78 36" stroke="#00205B" stroke-width="2.5" fill="none" stroke-linecap="round"/><g transform="rotate(30 102 26)"><rect x="98" y="8" width="7" height="30" rx="3.5" fill="#00205B"/><polygon points="98,38 105,38 101.5,46" fill="#EE2737"/></g></svg>`; }
+function svgPaletaMini() { return `<svg viewBox="0 0 120 64" width="110" height="60" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="32" r="22" fill="#fff" stroke="#00205B" stroke-width="2.5"/><circle cx="33" cy="24" r="4.5" fill="#00205B"/><circle cx="47" cy="22" r="4.5" fill="#EE2737"/><circle cx="52" cy="35" r="4.5" fill="#35b6d8"/><circle cx="34" cy="41" r="4.5" fill="#f2b824"/><rect x="72" y="14" width="36" height="36" rx="6" fill="#eef2f8" stroke="#00205B" stroke-width="2.5"/><rect x="79" y="22" width="22" height="5" rx="2.5" fill="#00205B"/><rect x="79" y="30" width="22" height="5" rx="2.5" fill="#EE2737"/><rect x="79" y="38" width="14" height="5" rx="2.5" fill="#f2b824"/></svg>`; }
+
+function kioskNahledHtml() {
+    return `
+    <div class="kiosk-prev" id="kiosk-prev">
+        <div class="kp-top">
+            <div class="kp-logo" id="kp-logo"></div>
+            <div class="kp-langs" id="kp-langs">
+                <span data-l="cs">CZ</span><span data-l="en">EN</span><span data-l="de">DE</span>
+            </div>
+        </div>
+        <div class="kp-hero"><b id="kp-title"></b><small id="kp-sub"></small></div>
+        <div class="kp-menu">
+            <div class="kp-btn"><b id="kp-b1"></b><span id="kp-s1"></span></div>
+            <div class="kp-btn"><b id="kp-b2"></b><span id="kp-s2"></span></div>
+            <div class="kp-btn leave"><b id="kp-b3"></b><span id="kp-s3"></span></div>
+        </div>
+    </div>`;
+}
+
+function obnovNahled() {
+    const el = document.getElementById('kiosk-prev');
+    if (!el) return;
+    const g = id => document.getElementById(id);
+=======
 };
 PO.propojeni = () => { if (stav.role === 'server') nactiRucniUdaje(); };
 
@@ -1512,14 +2261,19 @@ function kioskNahledHtml() {
 function obnovNahled() {
     const el = g('kiosk-prev');
     if (!el) return;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     const primarni = g('barva-primarni') ? g('barva-primarni').value : stav.vzhled.primarni;
     const akcent   = g('barva-akcent') ? g('barva-akcent').value : stav.vzhled.akcent;
     const pozadi   = g('barva-pozadi') ? g('barva-pozadi').value : stav.vzhled.pozadi;
     el.style.setProperty('--p', primarni);
     el.style.setProperty('--a', akcent);
     el.style.setProperty('--bg', pozadi);
+<<<<<<< HEAD
+    el.style.fontFamily = stav.vzhled.font ? `'${stav.vzhled.font}', 'Segoe UI', sans-serif` : '';
+=======
     if (jeHex(stav.vzhled.text || '')) el.style.setProperty('--t', stav.vzhled.text);
     el.style.fontFamily = stav.vzhled.font ? `'${stav.vzhled.font}', 'Funnel Display', 'Segoe UI', sans-serif` : '';
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     const firma = (g('firma-nazev') ? g('firma-nazev').value.trim() : stav.vzhled.companyName) || 'Vaše firma';
     const t = NAHLED_TEXTY[stav.jazyk] || NAHLED_TEXTY.cs;
     g('kp-title').innerText = `${t.vitejte} ${firma}`;
@@ -1528,14 +2282,21 @@ function obnovNahled() {
     g('kp-b2').innerText = t.b2; g('kp-s2').innerText = t.s2;
     g('kp-b3').innerText = t.b3; g('kp-s3').innerText = t.s3;
     document.querySelectorAll('#kp-langs span').forEach(s => s.classList.toggle('on', s.getAttribute('data-l') === stav.jazyk));
+<<<<<<< HEAD
+    g('kp-logo').innerHTML = stav.logoNahled ? `<img src="${stav.logoNahled}" alt="">` : firma.toUpperCase();
+=======
     g('kp-logo').innerHTML = stav.logoNahled ? `<img src="${stav.logoNahled}" alt="">` : esc(firma);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 const nactenaPisma = new Set();
 function nactiWebFont(nazev) {
     nazev = String(nazev || '').trim();
     if (!nazev || nactenaPisma.has(nazev) || !/^[A-Za-z0-9][A-Za-z0-9 \-]{1,38}$/.test(nazev)) return;
+<<<<<<< HEAD
+=======
     if (/^Funnel (Display|Sans)$/i.test(nazev)) return;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     nactenaPisma.add(nazev);
     const l = document.createElement('link');
     l.rel = 'stylesheet';
@@ -1549,6 +2310,35 @@ function fontZmeneno(v) {
     obnovNahled();
 }
 
+<<<<<<< HEAD
+function barvaZmenena() { obnovNahled(); vykresliPalety(); }
+
+const KURATOVANE = [
+    { nazev: 'Modrá klasika',   primarni: '#00205b', akcent: '#ee2737', pozadi: '#f4f6f9', text: '#454142' },
+    { nazev: 'Lesní',           primarni: '#1b4d3e', akcent: '#d98e2b', pozadi: '#f5f7f4', text: '#454142' },
+    { nazev: 'Antracit',        primarni: '#23272e', akcent: '#e05a3a', pozadi: '#f5f5f6', text: '#454142' }
+];
+let aiPalety = [];
+
+function vsechnyPalety() { return [...aiPalety, ...KURATOVANE]; }
+
+function vykresliPalety() {
+    const el = document.getElementById('palety');
+    if (!el) return;
+    const g = id => document.getElementById(id);
+    const aktivni = (g('barva-primarni') ? g('barva-primarni').value : stav.vzhled.primarni)
+        + (g('barva-akcent') ? g('barva-akcent').value : stav.vzhled.akcent);
+    el.innerHTML = vsechnyPalety().map((p, i) => `
+        <div class="paleta ${p.primarni + p.akcent === aktivni ? 'vybrana' : ''}" onclick="pouzijPaletu(${i})">
+            <span class="swatche">
+                <span class="sw" style="background:${p.primarni}"></span>
+                <span class="sw" style="background:${p.akcent}"></span>
+                <span class="sw" style="background:${p.pozadi}; border-color:#e3e8ef;"></span>
+            </span>
+            <span><b>${p.nazev}</b>${p.ai ? '<small>návrh podle vaší značky</small>' : ''}</span>
+            <span class="fajfka">✓</span>
+        </div>`).join('');
+=======
 function barvaZmenena() {
     stav.vzhled.primarni = g('barva-primarni').value;
     stav.vzhled.akcent = g('barva-akcent').value;
@@ -1585,12 +2375,24 @@ function vykresliPalety() {
             <span class="pt"><b>${esc(p.nazev || 'Návrh')}</b>${p.zdroj ? `<small class="zdroj">${popisZdroje[p.zdroj] || ''}</small>` : '<small>Připravený motiv</small>'}</span>
         </div>`;
     }).join('');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function pouzijPaletu(i) {
     const p = vsechnyPalety()[i];
     if (!p) return;
+<<<<<<< HEAD
+    stav.vzhled.primarni = p.primarni;
+    stav.vzhled.akcent = p.akcent;
+    stav.vzhled.pozadi = p.pozadi;
+    stav.vzhled.text = p.text;
+    const g = id => document.getElementById(id);
+    if (g('barva-primarni')) g('barva-primarni').value = p.primarni;
+    if (g('barva-akcent')) g('barva-akcent').value = p.akcent;
+    if (g('barva-pozadi')) g('barva-pozadi').value = p.pozadi;
+=======
     pouzijBarvy(p);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     if (p.font) {
         stav.vzhled.font = p.font;
         if (g('font-nazev')) g('font-nazev').value = p.font;
@@ -1598,6 +2400,16 @@ function pouzijPaletu(i) {
     }
     vykresliPalety();
     obnovNahled();
+<<<<<<< HEAD
+}
+function firmaZmenena(v) {
+    document.getElementById('aside-firma').innerText = v || 'Kiosek';
+    obnovNahled();
+}
+function popisLoga(cesta) {
+    const nazev = String(cesta).split(/[\\/]/).pop();
+    return 'Vybráno: ' + nazev;
+=======
     naplanujUlozeni();
 }
 
@@ -1854,10 +2666,20 @@ function vyberJazyk(l) {
     });
     obnovNahled();
     naplanujUlozeni();
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 async function opustitKrok() {
     const id = KROKY[aktualni].id;
+<<<<<<< HEAD
+    if (id === 'role' && !stav.role) { alert('Vyberte prosím roli zařízení.'); return false; }
+    if (id === 'databaze') {
+        if (stav.dbTyp === 'mssql') {
+            ulozPoleBezValidace();
+            if (!stav.mssql.ok) {
+                const ms = document.getElementById('ms-stav');
+                if (ms) { ms.className = 'stav chyba'; ms.style.display = 'block'; ms.innerText = 'Nejdřív prosím ověřte připojení tlačítkem výše.'; }
+=======
     ulozPoleBezValidace();
     if (id === 'role' && !stav.role) {
         hlas('role-stav', 'chyba', 'Vyberte prosím, k čemu bude zařízení sloužit.');
@@ -1872,10 +2694,37 @@ async function opustitKrok() {
             if (!stav.mssql.ok) {
                 if (!stav.mssql.conn) chybaPole('ms-conn', 'Vložte connection string k SQL Serveru.');
                 hlas('ms-stav', 'chyba', 'Před pokračováním ověřte připojení tlačítkem Ověřit připojení.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                 return false;
             }
             return true;
         }
+<<<<<<< HEAD
+        ulozPoleBezValidace();
+        if (!stav.db.ok) {
+            const s = document.getElementById('db-stav');
+            s.className = 'stav chyba';
+            s.innerText = 'Nejdřív prosím založte nebo připojte databázi tlačítkem výše.';
+            return false;
+        }
+    }
+    if (id === 'tablet') ulozPoleBezValidace();
+    if (id === 'propojeni' && stav.role === 'kiosek' && !stav.hotovo.parovani) {
+        const host = document.getElementById('rucni-host').value.trim();
+        const klic = document.getElementById('rucni-klic').value.trim();
+        if (host && klic) {
+            await ipcRenderer.invoke('env-zapis', 'aplikace', { API_HOST: host, API_KEY: klic });
+            stav.hotovo.parovani = host;
+        } else {
+            const s = document.getElementById('par-stav');
+            s.className = 'stav chyba';
+            s.innerText = 'Použijte párovací kód, nebo vyplňte IP a API klíč ručně.';
+            return false;
+        }
+    }
+    if (id === 'vzhled') ulozPoleBezValidace();
+    if (id === 'souhrn') { await dokonci(); return false; }
+=======
         if (!stav.db.ok) {
             hlas('db-souhrn-stav', 'chyba', 'Databáze zatím není připravená. Nechte ji připravit automaticky, nebo připojte existující.');
             return false;
@@ -1921,10 +2770,22 @@ async function opustitKrok() {
         }
         if (!ok) return false;
     }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     return true;
 }
 
 ipcRenderer.on('db-instalace-stav', (e, { text, procenta }) => {
+<<<<<<< HEAD
+    const s = document.getElementById('db-auto-stav');
+    if (s) { s.className = 'stav info'; s.innerText = text; }
+});
+
+async function dbInstaluj() {
+    const s = document.getElementById('db-auto-stav');
+    const btn = document.getElementById('btn-db-auto');
+    btn.disabled = true;
+    s.className = 'stav info'; s.innerText = 'Začínám…';
+=======
     const s = g('db-auto-stav');
     if (!s) return;
     const bar = typeof procenta === 'number' ? `<div class="postup"><i style="width:${Math.max(2, Math.min(100, procenta))}%"></i></div>` : '';
@@ -1937,6 +2798,7 @@ async function dbInstaluj() {
     nacitani(btn, true, 'Připravuji databázi…');
     hlas(s, 'nacita', 'Začínám…');
     g('db-souhrn-stav').className = 'stav';
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     try {
         const db = await ipcRenderer.invoke('db-instaluj');
         stav.db.host = db.host;
@@ -1944,6 +2806,54 @@ async function dbInstaluj() {
         stav.db.user = db.user;
         stav.db.password = db.password;
         stav.db.database = db.database;
+<<<<<<< HEAD
+        const g = id => document.getElementById(id);
+        g('db-host').value = db.host; g('db-port').value = db.port;
+        g('db-user').value = db.user; g('db-pass').value = db.password;
+        g('db-name').value = db.database;
+        s.innerText = 'Zakládám tabulky…';
+        await ipcRenderer.invoke('db-zaloz', { host: db.host, port: db.port, user: db.user, password: db.password, database: db.database });
+        stav.db.ok = true;
+        s.className = 'stav ok';
+        s.innerText = 'Hotovo – databáze běží na tomto počítači (port ' + db.port + ') a bude se spouštět s aplikací.';
+    } catch (e) {
+        btn.disabled = false;
+        s.className = 'stav chyba';
+        s.innerText = 'Nepovedlo se: ' + e.message + ' Můžete to zkusit znovu, nebo vyplnit existující databázi níže.';
+    }
+}
+
+async function dbTest() {
+    const s = document.getElementById('db-stav');
+    s.className = 'stav info'; s.innerText = 'Zkouším připojení…';
+    try {
+        const dbs = await ipcRenderer.invoke('db-test', {
+            host: document.getElementById('db-host').value.trim(),
+            port: document.getElementById('db-port').value.trim(),
+            user: document.getElementById('db-user').value.trim(),
+            password: document.getElementById('db-pass').value
+        });
+        s.className = 'stav ok';
+        s.innerText = 'Připojeno. Nalezené databáze: ' + dbs.filter(d => !['information_schema','performance_schema','mysql','sys'].includes(d)).join(', ');
+    } catch (e) { s.className = 'stav chyba'; s.innerText = 'Nepřipojeno: ' + e.message; }
+}
+
+async function dbZaloz() {
+    const s = document.getElementById('db-stav');
+    s.className = 'stav info'; s.innerText = 'Zakládám databázi a tabulky…';
+    try {
+        const nazev = await ipcRenderer.invoke('db-zaloz', {
+            host: document.getElementById('db-host').value.trim(),
+            port: document.getElementById('db-port').value.trim(),
+            user: document.getElementById('db-user').value.trim(),
+            password: document.getElementById('db-pass').value,
+            database: document.getElementById('db-name').value.trim()
+        });
+        stav.db.ok = true;
+        s.className = 'stav ok';
+        s.innerText = `Databáze „${nazev}" je připravená (tabulky založeny, existující data zůstala).`;
+    } catch (e) { stav.db.ok = false; s.className = 'stav chyba'; s.innerText = 'Nepovedlo se: ' + e.message; }
+=======
         if (g('db-host')) {
             g('db-host').value = db.host; g('db-port').value = db.port;
             g('db-user').value = db.user; g('db-pass').value = db.password;
@@ -2022,10 +2932,17 @@ async function dbZaloz() {
         naplanujUlozeni(0);
     } catch (e) { stav.db.ok = false; stav.db.mysqlOk = false; hlas(s, 'chyba', 'Nepovedlo se. ' + esc(lidsky(e))); }
     finally { nacitani(btn, false); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 async function msTest() {
     ulozPoleBezValidace();
+<<<<<<< HEAD
+    const el = document.getElementById('ms-stav');
+    el.style.display = 'block';
+    if (!stav.mssql.conn) { el.className = 'stav chyba'; el.innerText = 'Vložte connection string k SQL Serveru.'; return; }
+    el.className = 'stav info'; el.innerText = 'Připojuji se k SQL Serveru…';
+=======
     const el = g('ms-stav');
     const btn = g('btn-ms-test');
     vycistiChybu('ms-conn');
@@ -2033,10 +2950,34 @@ async function msTest() {
     if (!/(data source|server)\s*=/i.test(stav.mssql.conn)) { chybaPole('ms-conn', 'Connection string musí obsahovat Data Source (nebo Server) s adresou SQL Serveru.'); return; }
     nacitani(btn, true, 'Ověřuji…');
     hlas(el, 'nacita', 'Připojuji se k SQL Serveru…');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     try {
         const r = await ipcRenderer.invoke('mssql-test', { conn: stav.mssql.conn, tabulky: [stav.mssql.tabN, stav.mssql.tabD, stav.mssql.tabP] });
         stav.mssql.ok = true;
         stav.db.ok = true;
+<<<<<<< HEAD
+        el.className = 'stav ok'; el.innerText = r.zprava;
+    } catch (e) {
+        stav.mssql.ok = false;
+        el.className = 'stav chyba'; el.innerText = 'Nepovedlo se: ' + (e.message || e).replace(/^Error invoking remote method 'mssql-test': Error: /, '');
+    }
+}
+
+async function teamsTest() {
+    const s = document.getElementById('teams-stav');
+    const url = document.getElementById('teams-url').value.trim();
+    if (!url) { s.className = 'stav chyba'; s.innerText = 'Vložte adresu webhooku z Teams (aplikace Workflows → „Post to a channel when a webhook request is received").'; return; }
+    s.className = 'stav info'; s.innerText = 'Posílám zkušební zprávu…';
+    try {
+        await ipcRenderer.invoke('teams-test', url);
+        stav.teamsUrl = url;
+        s.className = 'stav ok'; s.innerText = 'Zpráva dorazila – hlášení budou chodit do tohoto kanálu.';
+    } catch (e) { s.className = 'stav chyba'; s.innerText = e.message; }
+}
+
+async function najdiTablet() {
+    const s = document.getElementById('tablet-stav');
+=======
         hlas(el, 'ok', esc(r.zprava));
         naplanujUlozeni(0);
     } catch (e) {
@@ -2067,6 +3008,7 @@ async function najdiTablet() {
     const s = g('tablet-stav');
     const btn = g('btn-tablet');
     nacitani(btn, true, 'Hledám…');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     try {
         let zarizeni = await navigator.hid.getDevices();
         let wacomy = zarizeni.filter(d => d.vendorId === 0x056A);
@@ -2074,6 +3016,28 @@ async function najdiTablet() {
             const vyber = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x056A }] });
             wacomy = (vyber || []).filter(d => d.vendorId === 0x056A);
         }
+<<<<<<< HEAD
+        if (!wacomy.length) { s.className = 'stav chyba'; s.innerText = 'Tablet nenalezen. Zkontrolujte USB kabel.'; return; }
+        vykresliTablety(wacomy);
+    } catch (e) { s.className = 'stav chyba'; s.innerText = e.message; }
+}
+
+function vykresliTablety(wacomy) {
+    const s = document.getElementById('tablet-stav');
+    if (wacomy.length === 1) {
+        stav.tablet = wacomy[0].productName || 'Wacom STU';
+        stav.tabletId = (wacomy[0].productId || 0);
+        s.className = 'stav ok'; s.innerText = 'Nalezen: ' + stav.tablet;
+        return;
+    }
+    s.className = 'stav ok';
+    s.innerHTML = 'Nalezeno více tabletů – vyberte, který používáte:<div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">'
+        + wacomy.map((d, i) => {
+            const nazev = (d.productName || 'Wacom STU') + (d.productId ? ' (0x' + d.productId.toString(16) + ')' : '');
+            const vybrany = stav.tabletId === d.productId;
+            return `<button class="b-out b-mini" style="text-align:left; ${vybrany ? 'border-color:var(--red); color:var(--blue); font-weight:700;' : ''}" onclick="vyberTablet(${i})">${nazev}${vybrany ? ' ✓' : ''}</button>`;
+        }).join('') + '</div>';
+=======
         if (!wacomy.length) { hlas(s, 'chyba', 'Tablet jsme nenašli. Zkontrolujte, že je zapojený do USB, a zkuste to znovu. Bez tabletu můžete pokračovat – podpis půjde prstem nebo myší.'); return; }
         vykresliTablety(wacomy);
         naplanujUlozeni(0);
@@ -2095,6 +3059,7 @@ function vykresliTablety(wacomy) {
             const vybrany = stav.tabletId === d.productId;
             return `<button class="b-out b-mini" style="justify-content:flex-start; ${vybrany ? 'border-color:var(--red);' : ''}" onclick="vyberTablet(${i})">${vybrany ? IK.fajfka : ''}${esc(nazev)}</button>`;
         }).join('') + '</div>');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     window._wacomySeznam = wacomy;
 }
 
@@ -2104,7 +3069,10 @@ function vyberTablet(i) {
     stav.tablet = d.productName || 'Wacom STU';
     stav.tabletId = d.productId || 0;
     vykresliTablety(window._wacomySeznam);
+<<<<<<< HEAD
+=======
     naplanujUlozeni(0);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function nactiObrazek(dataUrl) {
@@ -2150,8 +3118,11 @@ async function kresliPadKompozice(W, H) {
         if (radek2) c.fillText(radek2, W / 2, y + px * 0.62);
     };
 
+<<<<<<< HEAD
+=======
     const text1 = g('pad-text1') ? g('pad-text1').value.trim() : (stav.vzhled.tabletText1 || '');
     const text2 = g('pad-text2') ? g('pad-text2').value.trim() : (stav.vzhled.tabletText2 || 'Vyčkejte prosím na pokyn k podpisu');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     const vlastni = stav.tabletObrazek ? await nactiObrazek(stav.tabletObrazek.dataUrl) : null;
     const logo = !vlastni && stav.logoNahled ? await nactiObrazek(stav.logoNahled) : null;
 
@@ -2162,13 +3133,30 @@ async function kresliPadKompozice(W, H) {
         const lh = Math.max(1, Math.round(vlastni.height * scale));
         c.imageSmoothingEnabled = true;
         c.drawImage(vlastni, Math.round((W - lw) / 2), Math.round(H * 0.40 - lh / 2), lw, lh);
+<<<<<<< HEAD
+        napis('Vyčkejte prosím na pokyn k podpisu', 700, Math.floor(H * 0.075), H * 0.88);
+    } else if (logo) {
+        const maxW = W * 0.86, maxH = H * 0.46;
+=======
         napis(text2, 700, Math.floor(H * 0.075), H * 0.88);
     } else if (logo) {
         const maxW = W * 0.86, maxH = H * (text1 ? 0.46 : 0.54);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         const scale = Math.min(maxW / logo.width, maxH / logo.height);
         const lw = Math.max(1, Math.round(logo.width * scale));
         const lh = Math.max(1, Math.round(logo.height * scale));
         c.imageSmoothingEnabled = true;
+<<<<<<< HEAD
+        c.drawImage(logo, Math.round((W - lw) / 2), Math.round(H * 0.28 - lh / 2), lw, lh);
+        napis('Crafted to Perfection', 700, Math.floor(H * 0.085), H * 0.62);
+        napis('Vyčkejte prosím na pokyn k podpisu', 700, Math.floor(H * 0.075), H * 0.85);
+    } else {
+        c.fillStyle = '#000000';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = `800 ${Math.floor(H * 0.24)}px Arial, sans-serif`;
+        c.fillText(stav.vzhled.companyName || 'GuestBook', W / 2, H * 0.30);
+        napis('Vyčkejte prosím na pokyn k podpisu', 700, Math.floor(H * 0.075), H * 0.84);
+=======
         c.drawImage(logo, Math.round((W - lw) / 2), Math.round(H * (text1 ? 0.28 : 0.36) - lh / 2), lw, lh);
         napis(text1, 700, Math.floor(H * 0.085), H * 0.62);
         napis(text2, 700, Math.floor(H * 0.075), H * 0.85);
@@ -2178,12 +3166,18 @@ async function kresliPadKompozice(W, H) {
         napis(stav.vzhled.companyName || 'GuestBook', 800, Math.floor(H * 0.16), H * 0.32);
         napis(text1, 700, Math.floor(H * 0.08), H * 0.58);
         napis(text2, 700, Math.floor(H * 0.075), H * 0.84);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     }
 
     const data = c.getImageData(0, 0, W, H);
     for (let i = 0; i < data.data.length; i += 4) {
+<<<<<<< HEAD
+        const jas = 0.299 * data.data[i] + 0.587 * data.data[i + 1] + 0.114 * data.data[i + 2];
+        const v = jas < 160 ? 0 : 255;
+=======
         const jasPx = 0.299 * data.data[i] + 0.587 * data.data[i + 1] + 0.114 * data.data[i + 2];
         const v = jasPx < 160 ? 0 : 255;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         data.data[i] = data.data[i + 1] = data.data[i + 2] = v;
         data.data[i + 3] = 255;
     }
@@ -2192,7 +3186,11 @@ async function kresliPadKompozice(W, H) {
 }
 
 async function obnovPadNahled() {
+<<<<<<< HEAD
+    const cil = document.getElementById('pad-canvas');
+=======
     const cil = g('pad-canvas');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     if (!cil) return;
     const off = await kresliPadKompozice(cil.width, cil.height);
     const ctx = cil.getContext('2d');
@@ -2201,6 +3199,17 @@ async function obnovPadNahled() {
 }
 
 async function vyberPadObrazek() {
+<<<<<<< HEAD
+    const r = await ipcRenderer.invoke('tablet-obrazek-vyber');
+    if (!r) return;
+    stav.tabletObrazek = r;
+    const info = document.getElementById('pad-obrazek-info');
+    if (info) info.innerText = 'Vlastní obrázek: ' + (r.nazev || '');
+    const tlacitka = document.querySelectorAll('#obsah button.b-out');
+    tlacitka.forEach(b => { if (b.innerText.includes('logo firmy')) b.disabled = false; });
+    await obnovPadNahled();
+    await padPreklopObrazek();
+=======
     let r;
     try { r = await ipcRenderer.invoke('tablet-obrazek-vyber'); }
     catch (e) { hlas('pad-stav', 'chyba', esc(lidsky(e))); return; }
@@ -2212,16 +3221,26 @@ async function vyberPadObrazek() {
     await obnovPadNahled();
     await padPreklopObrazek();
     naplanujUlozeni(0);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 async function zrusPadObrazek() {
     stav.tabletObrazek = null;
+<<<<<<< HEAD
+    const info = document.getElementById('pad-obrazek-info');
+    if (info) info.innerText = 'Na displeji se použije logo firmy z kroku Vzhled.';
+    const tlacitka = document.querySelectorAll('#obsah button.b-out');
+    tlacitka.forEach(b => { if (b.innerText.includes('logo firmy')) b.disabled = true; });
+    await obnovPadNahled();
+    await padPreklopObrazek();
+=======
     const info = g('pad-obrazek-info');
     if (info) info.innerText = 'Zobrazí se logo firmy z kroku Firma a vzhled.';
     if (g('btn-pad-logo')) g('btn-pad-logo').disabled = true;
     await obnovPadNahled();
     await padPreklopObrazek();
     naplanujUlozeni(0);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 let padDemo = { modul: null, stu: null, sdk: null, device: null, penDown: false, maxX: 0, maxY: 0 };
@@ -2237,6 +3256,13 @@ async function padSdk() {
 }
 
 async function padUkazka() {
+<<<<<<< HEAD
+    const s = document.getElementById('pad-stav');
+    s.className = 'stav info'; s.innerText = 'Připojuji tablet…';
+    try {
+        const sdk = await padSdk();
+        if (!sdk.STUDevice) throw new Error('Ve WASM modulu chybí třída STUDevice.');
+=======
     const s = g('pad-stav');
     const btn = g('btn-pad-ukazka');
     nacitani(btn, true, 'Připojuji…');
@@ -2244,6 +3270,7 @@ async function padUkazka() {
     try {
         const sdk = await padSdk();
         if (!sdk.STUDevice) throw new Error('Ovladač tabletu se nepodařilo načíst. Přeinstalujte prosím aplikaci.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
         if (!padDemo.stu) {
             let device = (await navigator.hid.getDevices()).find(d => d.vendorId === 0x056A);
@@ -2251,7 +3278,11 @@ async function padUkazka() {
                 const vyber = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x056A }] });
                 device = vyber && vyber[0];
             }
+<<<<<<< HEAD
+            if (!device) throw new Error('Tablet nenalezen. Zkontrolujte USB kabel.');
+=======
             if (!device) throw new Error('Tablet jsme nenašli. Zkontrolujte, že je zapojený do USB.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             try { if (device.opened) await device.close(); } catch (e) {}
 
             const stu = new sdk.STUDevice(device);
@@ -2264,14 +3295,22 @@ async function padUkazka() {
                 if (cap && cap.tabletMaxX && cap.tabletMaxY) break;
                 await new Promise(r => setTimeout(r, 150));
             }
+<<<<<<< HEAD
+            if (!cap || !cap.tabletMaxX) throw new Error('Tablet neodpovídá. Odpojte jej z USB a znovu připojte.');
+=======
             if (!cap || !cap.tabletMaxX) throw new Error('Tablet neodpovídá. Odpojte ho z USB, znovu připojte a zkuste to znovu.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 
             padDemo.stu = stu; padDemo.sdk = sdk; padDemo.device = device;
             padDemo.maxX = cap.tabletMaxX; padDemo.maxY = cap.tabletMaxY;
             padDemo.cap = cap;
             stav.tablet = device.productName || 'Wacom STU';
 
+<<<<<<< HEAD
+            const canvas = document.getElementById('pad-canvas');
+=======
             const canvas = g('pad-canvas');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             const ctx = canvas.getContext('2d');
             stu.addPenDataListener(sdk.PenDataType.PEN_DATA, (pd) => {
                 try {
@@ -2291,10 +3330,19 @@ async function padUkazka() {
 
         await padPreklopObrazek();
         try { await Promise.resolve(padDemo.stu.setInkingMode(padDemo.sdk.InkingMode.On)); } catch (e) {}
+<<<<<<< HEAD
+        s.className = 'stav ok';
+        s.innerText = 'Obrázek je na displeji. Zkuste se podepsat perem – tahy uvidíte v náhledu i na tabletu.';
+    } catch (e) {
+        s.className = 'stav chyba';
+        s.innerText = 'Ukázka se nepovedla: ' + (e.message || e);
+    }
+=======
         hlas(s, 'ok', 'Obrázek je na displeji tabletu. Zkuste se podepsat perem – tahy uvidíte i v náhledu.');
     } catch (e) {
         hlas(s, 'chyba', 'Zkouška se nepovedla. ' + esc(lidsky(e)));
     } finally { nacitani(btn, false); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 async function padPreklopObrazek() {
@@ -2329,6 +3377,93 @@ async function ukliditPadDemo() {
 }
 
 async function vytvorKod() {
+<<<<<<< HEAD
+    await zapisServerEnv();
+    const kod = await ipcRenderer.invoke('parovani-vytvor');
+    document.getElementById('kod-vystup').innerHTML = kod
+        ? `<code class="kod">${kod}</code><p class="pod" style="margin-top:8px;">Kód zkopírujte a vložte do průvodce na kiosku.</p>`
+        : '<div class="stav chyba" style="display:block;">Server ještě nemá API klíč – vraťte se o krok zpět a dokončete databázi.</div>';
+}
+
+async function pouzijKod() {
+    const s = document.getElementById('par-stav');
+    try {
+        const host = await ipcRenderer.invoke('parovani-pouzij', document.getElementById('parovaci-kod').value);
+        stav.hotovo.parovani = host;
+        s.className = 'stav ok'; s.innerText = 'Spárováno se serverem ' + host + '.';
+    } catch (e) { s.className = 'stav chyba'; s.innerText = e.message; }
+}
+
+function parKodZmenen() {
+    const btn = document.getElementById('btn-pouzit-kod');
+    if (btn) btn.disabled = !document.getElementById('parovaci-kod').value.trim();
+}
+
+async function vlozKodZeSchranky() {
+    const s = document.getElementById('par-stav');
+    try {
+        const text = (require('electron').clipboard.readText() || '').trim();
+        if (!text) { s.className = 'stav chyba'; s.innerText = 'Schránka je prázdná – zkopírujte kód na serveru a zkuste to znovu.'; return; }
+        document.getElementById('parovaci-kod').value = text;
+        parKodZmenen();
+        await pouzijKod();
+    } catch (e) { s.className = 'stav chyba'; s.innerText = 'Ze schránky se nepodařilo číst: ' + e.message; }
+}
+
+async function vzhledZWebu() {
+    const s = document.getElementById('vzhled-stav');
+    const url = document.getElementById('web-url').value.trim();
+    if (!url) { s.className = 'stav chyba'; s.innerText = 'Zadejte adresu webu firmy.'; return; }
+    s.className = 'stav info';
+    s.innerText = 'Načítám web, stahuji logo a připravuji návrhy barev…';
+    try {
+        const v = await ipcRenderer.invoke('vzhled-z-webu', { url });
+        stav.vzhled.zdroj = v.zdroj;
+        aiPalety = (v.palety || []).map(p => ({ ...p, ai: true, font: v.font || null }));
+        if (v.font) {
+            stav.vzhled.font = v.font;
+            document.getElementById('font-nazev').value = v.font;
+            nactiWebFont(v.font);
+        }
+        if (v.logo) {
+            stav.vzhled.logo = v.logo;
+            stav.logoNahled = v.logoNahled || stav.logoNahled;
+        }
+        if (v.companyName && !document.getElementById('firma-nazev').value.trim()) {
+            document.getElementById('firma-nazev').value = v.companyName;
+            stav.vzhled.companyName = v.companyName;
+            firmaZmenena(v.companyName);
+        }
+        if (aiPalety.length) pouzijPaletu(0);
+        else vykresliPalety();
+        const box = document.getElementById('logo-box');
+        if (stav.logoNahled) box.innerHTML = `<img src="${stav.logoNahled}" alt="logo">`;
+        document.getElementById('logo-info').innerText = v.logo ? 'Logo staženo z webu firmy.' : 'Logo se na webu nenašlo – vyberte ho ze souboru.';
+        obnovNahled();
+        s.className = 'stav ok';
+        s.innerText = 'Návrhy jsou připravené – vyberte si motiv níže.'
+            + (v.font ? ` Písmo: ${v.font}.` : '');
+    } catch (e) { s.className = 'stav chyba'; s.innerText = 'Nepovedlo se: ' + e.message; }
+}
+
+function vyberJazyk(l) {
+    if (!['cs', 'en', 'de'].includes(l)) return;
+    stav.jazyk = l;
+    document.querySelectorAll('.jazyk-volby .volba').forEach((v, i) => v.classList.toggle('vybrano', ['cs','en','de'][i] === l));
+    obnovNahled();
+}
+
+async function vyberLogo() {
+    const r = await ipcRenderer.invoke('logo-vyber-soubor');
+    if (!r) return;
+    stav.vzhled.logo = r.cesta;
+    stav.logoNahled = r.dataUrl;
+    const box = document.getElementById('logo-box');
+    if (box) box.innerHTML = r.dataUrl ? `<img src="${r.dataUrl}" alt="logo">` : '<small>náhled není k dispozici</small>';
+    const info = document.getElementById('logo-info');
+    if (info) info.innerText = 'Vybráno: ' + (r.nazev || r.cesta);
+    obnovNahled();
+=======
     const btn = g('btn-kod');
     nacitani(btn, true, 'Vytvářím…');
     try {
@@ -2382,6 +3517,7 @@ async function vlozKodZeSchranky() {
         parKodZmenen();
         await pouzijKod();
     } catch (e) { hlas(s, 'chyba', 'Ze schránky se nepodařilo číst. ' + esc(lidsky(e))); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 async function zapisServerEnv() {
@@ -2408,7 +3544,10 @@ async function zapisServerEnv() {
             DB_PASSWORD: stav.db.password,
             DB_NAME: stav.db.database
         }),
+<<<<<<< HEAD
+=======
         ...(stav.hesloSpravy && !overHeslo(stav.hesloSpravy) ? { ADMIN_HESLO: stav.hesloSpravy } : {}),
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         ADMIN_PATH: es.ADMIN_PATH || '/sprava',
         ADMIN_PORT: stav.adminPort || es.ADMIN_PORT || 8889,
         ADMIN_ENABLED: stav.sprava ? 1 : 0,
@@ -2418,6 +3557,43 @@ async function zapisServerEnv() {
     return apiKey;
 }
 
+<<<<<<< HEAD
+
+
+function sshUlozCil(v) { stav.sshCil = String(v || '').trim(); }
+
+function sshdHlas(trida, text) {
+    const el = document.getElementById('sshd-stav');
+    if (el) { el.className = 'stav ' + trida; el.innerHTML = text; }
+}
+
+async function sshServerOver() {
+    sshdHlas('info', 'Zjišťuji, jestli tu SSH server běží…');
+    try {
+        const s = await ipcRenderer.invoke('ssh-server-stav');
+        const btn = document.getElementById('btn-sshd');
+        if (s.bezi) {
+            if (btn) btn.style.display = 'none';
+            sshdHlas('ok', `SSH server běží. Na kiosku v poli „Vzdálený přístup na server" zadáte: <b>${s.adresa}</b>`);
+        } else if (!s.podporovano) {
+            if (btn) btn.style.display = 'none';
+            sshdHlas('chyba', 'Na tomhle systému se stav SSH serveru nepodařilo zjistit – zapněte ho ručně.');
+        } else {
+            if (btn) btn.style.display = 'inline-block';
+            sshdHlas('chyba', s.nainstalovan
+                ? 'SSH server je nainstalovaný, ale neběží. Tlačítkem vedle ho zapnete.'
+                : 'SSH server tu není. Tlačítkem vedle se stáhne a zapne (součást Windows, potřebuje práva správce).');
+        }
+    } catch (e) { sshdHlas('chyba', e.message); }
+}
+
+async function sshServerZapni() {
+    sshdHlas('info', 'Zapínám SSH server… (chvilku to trvá)');
+    try {
+        await ipcRenderer.invoke('ssh-server-zapni');
+        await sshServerOver();
+    } catch (e) { sshdHlas('chyba', e.message); }
+=======
 function sshUlozCil(v) { stav.sshCil = String(v || '').trim(); }
 
 function sshdHlas(trida, text) { hlas('sshd-stav', trida, text); }
@@ -2454,11 +3630,27 @@ async function sshServerZapni() {
         nacitani(b, false);
         await sshServerOver();
     } catch (e) { sshdHlas('chyba', esc(lidsky(e))); nacitani(b, false); }
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
 }
 
 function sshOznac(n, hotovo) {
     stav.ssh[n] = hotovo;
     const cislo = { klient: 1, klic: 2, nahrano: 3, test: 4 }[n];
+<<<<<<< HEAD
+    const el = document.getElementById('ssh-k' + cislo);
+    if (!el) return;
+    el.classList.toggle('hotovo', hotovo);
+    el.querySelector('.mc').textContent = hotovo ? '✓' : String(cislo);
+}
+
+function sshStavHlas(trida, text) {
+    const el = document.getElementById('ssh-stav');
+    if (el) { el.className = 'stav ' + trida; el.innerHTML = text; }
+}
+
+async function sshInstalujKlienta() {
+    sshStavHlas('info', 'Kontroluji SSH klienta…');
+=======
     const el = g('ssh-k' + cislo);
     if (!el) return;
     el.classList.toggle('hotovo', hotovo);
@@ -2480,19 +3672,71 @@ function overSshCil() {
 async function sshInstalujKlienta(btn) {
     nacitani(btn, true);
     sshStavHlas('nacita', 'Kontroluji SSH klienta…');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     try {
         const st = await ipcRenderer.invoke('ssh-stav');
         if (st.klient) { sshOznac('klient', true); sshStavHlas('ok', 'SSH klient je v systému připravený – pokračujte krokem 2.'); return; }
         const start = Date.now();
         const tik = setInterval(() => {
             const s = Math.round((Date.now() - start) / 1000);
+<<<<<<< HEAD
+            sshStavHlas('info', '<b>Windows zapíná OpenSSH…</b> běží ' + s + ' s (obvykle do minuty, nejvýš pár minut).<br>Pokud vyskočilo okno „Chcete této aplikaci povolit provádět změny?", potvrďte <b>Ano</b> – práva správce se povolují tady, aplikace se nerestartuje.');
+        }, 1000);
+        sshStavHlas('info', '<b>Windows zapíná OpenSSH…</b><br>Za chvíli vyskočí okno „Chcete této aplikaci povolit provádět změny?" – potvrďte <b>Ano</b>.');
+=======
             sshStavHlas('nacita', '<b>Windows zapíná OpenSSH…</b> běží ' + s + ' s (obvykle do minuty).<br>Pokud se zobrazí dotaz „Chcete této aplikaci povolit provádět změny?“, potvrďte <b>Ano</b>.');
         }, 1000);
         sshStavHlas('nacita', '<b>Windows zapíná OpenSSH…</b><br>Za chvíli se zobrazí dotaz „Chcete této aplikaci povolit provádět změny?“ – potvrďte <b>Ano</b>.');
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         try {
             await ipcRenderer.invoke('ssh-instaluj');
         } finally { clearInterval(tik); }
         sshOznac('klient', true);
+<<<<<<< HEAD
+        sshStavHlas('ok', 'SSH klient nainstalován – pokračujte krokem 2.');
+    } catch (e) { sshStavHlas('chyba', e.message); }
+}
+
+async function sshVytvorKlic() {
+    sshStavHlas('info', 'Vytvářím přihlašovací klíč…');
+    try {
+        await ipcRenderer.invoke('ssh-klic-vytvor');
+        sshOznac('klic', true);
+        sshStavHlas('ok', 'Klíč je připravený. Teď ho krokem 3 nahrajte na server – tam jednou zadáte heslo serverového účtu.');
+    } catch (e) { sshStavHlas('chyba', e.message); }
+}
+
+async function sshNahrajKlic() {
+    const cil = document.getElementById('ssh-cil').value.trim();
+    if (!cil) { sshStavHlas('chyba', 'Nejdřív vyplňte adresu serveru, např. pi@192.168.0.50.'); return; }
+    stav.sshCil = cil;
+    try {
+        await ipcRenderer.invoke('ssh-klic-nahraj', cil);
+        sshOznac('nahrano', true);
+        sshStavHlas('info', 'Otevřelo se okno terminálu – <b>zadejte v něm heslo účtu na serveru</b> a potvrďte. Až okno napíše, že je hotovo, zavřete ho a dejte Otestovat.');
+    } catch (e) { sshStavHlas('chyba', e.message); }
+}
+
+async function sshOtestuj() {
+    const cil = document.getElementById('ssh-cil').value.trim();
+    if (!cil) { sshStavHlas('chyba', 'Nejdřív vyplňte adresu serveru.'); return; }
+    stav.sshCil = cil;
+    sshStavHlas('info', 'Zkouším připojení…');
+    try {
+        const v = await ipcRenderer.invoke('ssh-test', cil);
+        if (v.ok) { sshOznac('nahrano', true); sshOznac('test', true); }
+        sshStavHlas(v.ok ? 'ok' : 'chyba', v.zprava);
+    } catch (e) { sshStavHlas('chyba', e.message); }
+}
+
+async function dokonci() {
+    const s = document.getElementById('fin-stav');
+    const extra = document.getElementById('fin-extra');
+    const btn = document.getElementById('btn-dal');
+    btn.disabled = true;
+    s.className = 'stav info'; s.innerText = 'Zapisuji nastavení…';
+    extra.innerHTML = '';
+=======
         sshStavHlas('ok', 'SSH klient je nainstalovaný – pokračujte krokem 2.');
     } catch (e) { sshStavHlas('chyba', esc(lidsky(e))); }
     finally { nacitani(btn, false); }
@@ -2567,6 +3811,7 @@ async function dokonci() {
     faze.ulozeni = 'bezi';
     finKroky(faze);
     let port = null;
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
     try {
         let apiKey = null;
         if (stav.role !== 'kiosek') apiKey = await zapisServerEnv();
@@ -2576,13 +3821,21 @@ async function dokonci() {
         if (stav.role !== 'server') {
             const ea = await ipcRenderer.invoke('env-cti', 'aplikace');
             await ipcRenderer.invoke('env-zapis', 'aplikace', {
+<<<<<<< HEAD
+                PORT: 3000,
+=======
                 PORT: stav.role === 'oboji' ? (stav.apiPort || 3000) : (ea.PORT || 3000),
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                 REZIM: stav.role,
                 API_HOST: stav.role === 'oboji' ? '127.0.0.1' : (ea.API_HOST || '127.0.0.1'),
                 API_KEY: stav.role === 'oboji' ? apiKey : (ea.API_KEY || ''),
                 WACOM_LICENCE_KEY: stav.wacomKey || ea.WACOM_LICENCE_KEY || '',
                 WACOM_LICENCE_SECRET: stav.wacomSecret || ea.WACOM_LICENCE_SECRET || '',
+<<<<<<< HEAD
+                ADMIN_PIN: ea.ADMIN_PIN || '2468',
+=======
                 ADMIN_PIN: stav.pin || ea.ADMIN_PIN || '2468',
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
                 SPUSTIT_SERVER: stav.role === 'oboji' ? 1 : 0,
                 LANG: stav.jazyk || 'cs',
                 COMPANY_NAME: stav.vzhled.companyName || ''
@@ -2590,6 +3843,58 @@ async function dokonci() {
         }
         await ukliditPadDemo();
         stav.vzhled.tabletObrazek = stav.tabletObrazek ? stav.tabletObrazek.cesta : null;
+<<<<<<< HEAD
+        await ipcRenderer.invoke('vzhled-uloz', stav.vzhled);
+        await ipcRenderer.invoke('autostart', stav.autostart);
+
+        if (stav.role !== 'kiosek') {
+            s.innerText = 'Spouštím server a čekám, až naběhne…';
+            const r = await ipcRenderer.invoke('server-start');
+            if (!r.ok) {
+                btn.disabled = false;
+                s.className = 'stav chyba';
+                s.innerText = 'Server se nepodařilo spustit: ' + (r.chyba || 'neznámá chyba') + ' Nastavení je uložené – opravte problém a dokončete znovu.';
+                if (r.log && r.log.length) extra.innerHTML = `<pre class="log">${r.log.join('\n').replace(/</g, '&lt;')}</pre>`;
+                return;
+            }
+            s.className = 'stav ok';
+            s.innerText = `Server běží na portu ${r.port}.` + (stav.sprava ? ' Adresa správy se hlásí v terminálu serveru' + (stav.teamsUrl ? ' a v Teams kanálu.' : '.') : '');
+        }
+
+        if (stav.role === 'server') {
+            s.className = 'stav ok';
+            s.innerText += ' Hotovo – tohle zařízení běží jako server.';
+            extra.innerHTML = `<div style="margin-top:14px; display:flex; gap:10px;">
+                <button class="b-blue" onclick="ipcRenderer.invoke('otevri-spravu')">Otevřít správu</button>
+                <button class="b-out" onclick="window.close()">Zavřít průvodce</button>
+            </div>`;
+            await ipcRenderer.invoke('dokoncit-pruvodce', false);
+            return;
+        }
+
+        s.className = 'stav ok'; s.innerText = (s.innerText.startsWith('Server') ? s.innerText + ' ' : '') + 'Hotovo, spouštím kiosek…';
+        if (stav.sshCil) { try { await ipcRenderer.invoke('ssh-uloz', stav.sshCil); } catch (e) {} }
+        setTimeout(() => ipcRenderer.invoke('dokoncit-pruvodce', true), 900);
+    } catch (e) {
+        btn.disabled = false;
+        s.className = 'stav chyba'; s.innerText = 'Dokončení selhalo: ' + e.message;
+    }
+}
+
+(async () => {
+    cesty = await ipcRenderer.invoke('cesty');
+    if (!cesty.serverExistuje) stav.role = 'kiosek';
+    try {
+        const ea = await ipcRenderer.invoke('env-cti', 'aplikace');
+        if (ea.LANG) stav.jazyk = ea.LANG;
+        if (ea.COMPANY_NAME) stav.vzhled.companyName = ea.COMPANY_NAME;
+        if (ea.WACOM_LICENCE_KEY) stav.wacomKey = ea.WACOM_LICENCE_KEY;
+        if (ea.WACOM_LICENCE_SECRET) stav.wacomSecret = ea.WACOM_LICENCE_SECRET;
+
+        const es = await ipcRenderer.invoke('env-cti', 'server');
+        if (es.OZNAMENI_TEAMS_URL) stav.teamsUrl = es.OZNAMENI_TEAMS_URL;
+        if (es.DB_TYP) stav.dbTyp = String(es.DB_TYP).toLowerCase();
+=======
         await ipcRenderer.invoke('vzhled-uloz', { ...stav.vzhled });
         await ipcRenderer.invoke('autostart', stav.autostart);
         faze.ulozeni = 'hotovo';
@@ -2725,14 +4030,18 @@ function zavriNapovedu() {
         es = await ipcRenderer.invoke('env-cti', 'server');
         if (es.OZNAMENI_TEAMS_URL) stav.teamsUrl = es.OZNAMENI_TEAMS_URL;
         if (es.DB_TYP) stav.dbTyp = String(es.DB_TYP).toLowerCase() === 'mssql' ? 'mssql' : 'mysql';
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         if (es.DB_CONNECTION_STRING) stav.mssql.conn = es.DB_CONNECTION_STRING;
         if (es.DB_TABULKA_NAVSTEVNICI) stav.mssql.tabN = es.DB_TABULKA_NAVSTEVNICI;
         if (es.DB_TABULKA_DOCHAZKA) stav.mssql.tabD = es.DB_TABULKA_DOCHAZKA;
         if (es.DB_TABULKA_PRAVIDLA) stav.mssql.tabP = es.DB_TABULKA_PRAVIDLA;
         if (stav.dbTyp === 'mssql') { stav.db.ok = true; if (stav.mssql.conn) stav.mssql.ok = true; }
         if (es.ADMIN_PORT) stav.adminPort = Number(es.ADMIN_PORT) || 8889;
+<<<<<<< HEAD
+=======
         if (es.PORT) stav.apiPort = Number(es.PORT) || 3000;
         if (es.ADMIN_ENABLED !== undefined && es.ADMIN_ENABLED !== '') stav.sprava = es.ADMIN_ENABLED !== '0';
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         if (es.DB_HOST) stav.db.host = es.DB_HOST;
         if (es.DB_PORT) stav.db.port = Number(es.DB_PORT) || 3306;
         if (es.DB_USER) stav.db.user = es.DB_USER;
@@ -2741,8 +4050,19 @@ function zavriNapovedu() {
 
         const t = await ipcRenderer.invoke('vzhled-cti');
         if (t && t.primarni) {
+<<<<<<< HEAD
+            stav.vzhled.primarni = t.primarni;
+            stav.vzhled.akcent = t.akcent || stav.vzhled.akcent;
+            stav.vzhled.pozadi = t.pozadi || stav.vzhled.pozadi;
+            stav.vzhled.text = t.text || stav.vzhled.text;
+            stav.vzhled.logo = t.logo || stav.vzhled.logo;
+            if (t.font) { stav.vzhled.font = t.font; nactiWebFont(t.font); }
+            if (t.companyName) stav.vzhled.companyName = t.companyName;
+            if (t.zdroj) stav.vzhled.zdroj = t.zdroj;
+=======
             stav.vzhled = { ...stav.vzhled, ...t };
             if (t.font) nactiWebFont(t.font);
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
             if (t.tabletObrazek) {
                 const nahled = await ipcRenderer.invoke('logo-data', t.tabletObrazek);
                 if (nahled) stav.tabletObrazek = { cesta: t.tabletObrazek, nazev: t.tabletObrazek.split(/[\\/]/).pop(), dataUrl: nahled };
@@ -2750,6 +4070,55 @@ function zavriNapovedu() {
         }
         if (stav.vzhled.logo) {
             stav.logoNahled = await ipcRenderer.invoke('logo-data', stav.vzhled.logo);
+<<<<<<< HEAD
+            const asideLogo = document.getElementById('aside-logo');
+            if (stav.logoNahled && asideLogo) { asideLogo.src = stav.logoNahled; asideLogo.style.display = 'block'; }
+        }
+        if (stav.vzhled.companyName) document.getElementById('aside-firma').innerText = stav.vzhled.companyName;
+    } catch (e) {}
+    vykresli();
+})();
+
+const NAPOVEDY = {
+    teams: {
+        titulek: 'Jak získat Teams webhook (hlášení o provozu)',
+        telo: `<p>Webhook je adresa kanálu, kam GuestBook posílá hlášení – výpadky, adresu správy a podobně. V Teams se dnes zakládá přes aplikaci <b>Workflows</b> (staré „konektory" Microsoft ukončuje).</p>
+            <ol>
+                <li>V Teams najeďte na kanál → <b>⋯ → Workflows</b> (Pracovní postupy).</li>
+                <li>Vyberte šablonu <b>„Post to a channel when a webhook request is received"</b>.</li>
+                <li>Dokončete průvodce a zkopírujte vygenerovanou adresu webhooku sem.</li>
+            </ol>`,
+        odkaz: 'https://support.microsoft.com/en-us/teams/apps-service/create-incoming-webhooks-with-workflows-for-microsoft-teams', odkazText: 'Návod na webu Microsoftu'
+    },
+    apiklic: {
+        titulek: 'Co je API klíč serveru',
+        telo: `<p>API klíč je heslo, kterým se kiosek prokazuje serveru. Server si ho vygeneroval při své instalaci.</p>
+            <p>Nejjednodušší je použít <b>párovací kód</b> výše – přenese adresu i klíč najednou. Ručně ho najdete na serveru v Nastavení → Pro pokročilé → API_KEY, nebo ve výpisu serveru při startu.</p>`
+    }
+};
+function ukazNapovedu(id) {
+    const n = NAPOVEDY[id];
+    if (!n) return;
+    document.getElementById('modal-titulek').innerText = n.titulek;
+    document.getElementById('modal-telo').innerHTML = n.telo;
+    const odkazBtn = document.getElementById('modal-odkaz');
+    if (n.odkaz) {
+        odkazBtn.style.display = 'inline-block';
+        odkazBtn.innerText = n.odkazText || 'Otevřít návod';
+        odkazBtn.onclick = () => ipcRenderer.invoke('otevri-odkaz', n.odkaz);
+    } else odkazBtn.style.display = 'none';
+    document.getElementById('modal-pozadi').classList.add('zobrazit');
+}
+function zavriNapovedu() { document.getElementById('modal-pozadi').classList.remove('zobrazit'); }
+</script>
+<div class="modal-pozadi" id="modal-pozadi" onclick="if(event.target===this)zavriNapovedu()">
+    <div class="modal">
+        <h3 id="modal-titulek"></h3>
+        <div id="modal-telo"></div>
+        <div class="patka">
+            <button class="b-blue" id="modal-odkaz" style="display:none; padding:9px 16px; font-size:13.5px;"></button>
+            <button class="b-out" style="padding:9px 16px; font-size:13.5px;" onclick="zavriNapovedu()">Zavřít</button>
+=======
             if (!stav.logoNahled) stav.vzhled.logo = null;
         }
     } catch (e) {}
@@ -2773,6 +4142,7 @@ function zavriNapovedu() {
         <div class="patka">
             <button class="b-blue b-mini" id="modal-odkaz" style="display:none;"></button>
             <button class="b-out b-mini" id="modal-zavrit" onclick="zavriNapovedu()">Zavřít</button>
+>>>>>>> 39385c87ba3e5afc7dfafe1af670a2c63bae40c0
         </div>
     </div>
 </div>
